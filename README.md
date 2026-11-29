@@ -61,7 +61,7 @@ git add -A && git commit -m "..." && git push
 ## 검사
 
 ```bash
-python3 test/run_backend_test.py     # 실제 배포 주소로 인식·저장·조회·수정·삭제·사진정리 (시험 후 자동 삭제)
+python3 test/run_backend_test.py     # 실제 배포 주소로 인식(거래시간 포함)·저장·이중등록 차단·조회·수정·삭제·사진정리 58항목 (시험 후 자동 삭제)
 ```
 
 ## 알아둘 점
