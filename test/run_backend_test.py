@@ -123,7 +123,14 @@ def main():
         check(f"{tag} 거래시간 필드 있음", isinstance(t, str), repr(t))
         check(f"{tag} 거래시간 형식(HH:MM:SS 또는 빈값)", t == "" or bool(TIME_RE.match(t or "")), repr(t))
         item_times = {it.get("time", "") for it in items}
-        check(f"{tag} 품목마다 시간 전달", item_times <= {t}, str(sorted(item_times)))
+        if d.get("receipts", 1) <= 1:
+            check(f"{tag} 품목마다 시간 전달", item_times <= {t}, str(sorted(item_times)))
+        else:
+            # 사진 한 장에 영수증이 여러 장이면 장마다 시간이 다를 수 있다
+            check(f"{tag} 품목마다 시간 전달(장별 분리)",
+                  all(x != "" and bool(TIME_RE.match(x)) for x in item_times),
+                  str(sorted(item_times)))
+            check(f"{tag} 첫 영수증 시간 = 대표 시간", t in item_times, f"{t} / {sorted(item_times)}")
         check(f"{tag} 숫자 필드", all(isinstance(it.get("total"), (int, float)) or it.get("total") == "" for it in items))
         print(f"    날짜={d.get('date')} 시간={t!r} 지점={d.get('branch')!r} 상호={d.get('store')!r} · 영수증 {d.get('receipts')}장")
         for it in items[:6]:
