@@ -8,8 +8,8 @@
  *  POST { action: ... }
  *    info                     준비 상태(시트·폴더·키) 확인
  *    branches                 지점 목록
- *    readreceipt  {base64,mimeType}   영수증 사진 → 품목 8칸 추출(제미나이)
- *    save         {rows, photo}       품목 행들 저장(+사진 1장 보관)
+ *    readreceipt  {base64,mimeType}   영수증 사진 → 품목 8칸 + 거래시간 추출(제미나이)
+ *    save         {rows, photos}      품목 행들 저장(+사진 보관). 같은 날짜·시간·상호 중복이면 차단
  *    list         {from,to,branch,store,item}  조회
  *    update       {row, fields}       한 행 수정
  *    delete       {rows:[n,...]}      행 삭제(묶음 사진이 남지 않으면 사진도 휴지통)
@@ -33,15 +33,17 @@ var CONFIG = {
   SITE_URL: 'https://ipcmaker-art.github.io/receipt-book/'
 };
 
-/** 시트 열 순서 — 앞 8칸이 장부 그 자체(요청 순서 그대로). 뒤는 관리용. */
+/** 시트 열 순서 — 앞 8칸이 장부 그 자체(요청 순서 그대로). 뒤는 보조 열(거래시간·관리용).
+ *  앞 8칸 순서는 절대 바꾸지 않는다. 영수증시간은 9번째 보조 열. */
 var HEADERS = [
   '날짜', '지점명', '상호', '상품명', '단위', '수량', '단가', '합계',
-  '등록일시', '영수증사진ID', '영수증사진URL', '묶음ID', '행ID'
+  '영수증시간', '등록일시', '영수증사진ID', '영수증사진URL', '묶음ID', '행ID'
 ];
 var COL = {
   date: 1, branch: 2, store: 3, item: 4, unit: 5, qty: 6, price: 7, total: 8,
-  createdAt: 9, photoId: 10, photoUrl: 11, batchId: 12, rowId: 13
+  time: 9, createdAt: 10, photoId: 11, photoUrl: 12, batchId: 13, rowId: 14
 };
+var VERSION = 'v2';
 
 /* ---------------------------------------------------------------- 진입점 */
 
@@ -133,10 +135,11 @@ function setup_() {
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
   }
-  // 머리글 굵게·바탕, 날짜 열은 글자 그대로(YYYY-MM-DD) — 매번 확인하는 대신 첫 1회만
-  if (!prop_('FORMATTED')) {
+  // 머리글 굵게·바탕, 날짜/시간 열은 글자 그대로 — 매번 확인하는 대신 첫 1회만
+  if (!prop_('FORMATTED2')) {
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#eef2f7').setFontColor('#1c2431');
     sh.getRange(2, 1, sh.getMaxRows() - 1, 1).setNumberFormat('@');
+    sh.getRange(2, COL.time, sh.getMaxRows() - 1, 1).setNumberFormat('@');
     sh.setFrozenRows(1);
     sh.setColumnWidth(COL.date, 96);
     sh.setColumnWidth(COL.branch, 88);
@@ -146,8 +149,12 @@ function setup_() {
     sh.setColumnWidth(COL.qty, 62);
     sh.setColumnWidth(COL.price, 92);
     sh.setColumnWidth(COL.total, 100);
-    p.setProperty('FORMATTED', '1');
+    sh.setColumnWidth(COL.time, 92);
+    p.setProperty('FORMATTED2', '1');
   }
+
+  // 예전 장부(영수증시간 열 없음) → 9번째에 보조 열을 끼워 넣는다. 앞 8열은 그대로.
+  migrateColumns_(sh);
 
   // 지점 탭
   var bs = ss.getSheetByName(CONFIG.TAB_BRANCHES);
@@ -176,11 +183,28 @@ function setup_() {
 
 function sheet_() { return setup_().sheet; }
 
+/** 머리글을 현재 HEADERS 에 맞춘다. 영수증시간 열이 없던 장부면 9번째에 열을 하나 끼워 넣는다. */
+function migrateColumns_(sh) {
+  var last = sh.getLastColumn();
+  var head = last ? sh.getRange(1, 1, 1, last).getValues()[0].map(function (v) { return String(v == null ? '' : v).trim(); }) : [];
+  if (head.join('|') === HEADERS.join('|')) return false;
+  if (head.indexOf('영수증시간') === -1 && head.length >= 9 && sh.getLastRow() > 1) {
+    sh.insertColumnAfter(8);
+  }
+  if (head.length < HEADERS.length || head.indexOf('영수증시간') === -1) {
+    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#eef2f7').setFontColor('#1c2431');
+  }
+  return true;
+}
+
 function info_() {
   var st = setup_();
   var key = prop_(CONFIG.PROP_GEMINI_KEY);
   return {
     ok: true,
+    version: VERSION,
+    headers: HEADERS,
     sheetId: st.ss.getId(),
     sheetUrl: st.ss.getUrl(),
     sheetTitle: st.ss.getName(),
@@ -251,6 +275,7 @@ function readRows_(sh) {
       qty: num_(v[COL.qty - 1]),
       price: num_(v[COL.price - 1]),
       total: num_(v[COL.total - 1]),
+      time: normTime_(v[COL.time - 1]),
       createdAt: String(v[COL.createdAt - 1] || ''),
       photoId: String(v[COL.photoId - 1] || ''),
       photoUrl: String(v[COL.photoUrl - 1] || ''),
@@ -294,6 +319,40 @@ function saveRows_(body) {
   var input = body.rows;
   if (!input || !input.length) return { ok: false, code: 'empty', error: '저장할 품목이 없습니다.' };
 
+  // 1) 저장할 값 정리(사진을 올리기 전에 중복부터 본다 — 막혔을 때 빈 사진이 남지 않게)
+  var prepared = input.map(function (r) {
+    var qty = num_(r.qty);
+    var price = num_(r.price);
+    var total = num_(r.total);
+    if (total === '' && qty !== '' && price !== '') total = Math.round(qty * price);
+    if (price === '' && qty !== '' && total !== '') price = Math.round(total / qty);
+    if (price === '' && total !== '') price = total;
+    if (qty === '' && total !== '') qty = 1;
+    return {
+      date: cellDate_(r.date) || today_(),
+      branch: String(r.branch || '').trim(),
+      store: String(r.store || '').trim(),
+      item: String(r.item || '').trim(),
+      unit: String(r.unit || '').trim(),
+      qty: qty,
+      price: price,
+      total: total,
+      time: normTime_(r.time != null ? r.time : (r.receiptTime != null ? r.receiptTime : (r['영수증시간'] != null ? r['영수증시간'] : r['시간'])))
+    };
+  });
+
+  // 2) 이중등록 확인 — 같은 날짜·거래시간·상호, 시간이 없으면 같은 날짜·지점·상호·총액
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var dup = null;
+  try {
+    dup = findDuplicate_(prepared);
+  } finally {
+    lock.releaseLock();
+  }
+  if (dup) return duplicateResult_(dup);
+
+  // 3) 사진 보관
   var photoList = [];
   if (body.photos && body.photos.length) photoList = body.photos.slice();
   else if (body.photo && body.photo.base64) photoList = [body.photo];
@@ -315,23 +374,17 @@ function saveRows_(body) {
     '-' + Math.floor(Math.random() * 900 + 100);
   var stamp = nowStamp_();
 
-  var rows = input.map(function (r, idx) {
-    var qty = num_(r.qty);
-    var price = num_(r.price);
-    var total = num_(r.total);
-    if (total === '' && qty !== '' && price !== '') total = Math.round(qty * price);
-    if (price === '' && qty !== '' && total !== '') price = Math.round(total / qty);
-    if (price === '' && total !== '') price = total;
-    if (qty === '' && total !== '') qty = 1;
+  var rows = prepared.map(function (r, idx) {
     return [
-      cellDate_(r.date) || today_(),
-      String(r.branch || '').trim(),
-      String(r.store || '').trim(),
-      String(r.item || '').trim(),
-      String(r.unit || '').trim(),
-      qty,
-      price,
-      total,
+      r.date,
+      r.branch,
+      r.store,
+      r.item,
+      r.unit,
+      r.qty,
+      r.price,
+      r.total,
+      r.time,
       stamp,
       photoId,
       photoUrl,
@@ -340,14 +393,20 @@ function saveRows_(body) {
     ];
   });
 
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
   var sh;
+  lock.waitLock(30000);
   try {
+    // 사진을 올리는 사이에 같은 영수증이 먼저 들어왔을 수 있으니 한 번 더 본다
+    var dup2 = findDuplicate_(prepared);
+    if (dup2) {
+      if (photoId) String(photoId).split(',').forEach(function (pid) { try { DriveApp.getFileById(pid).setTrashed(true); } catch (e) {} });
+      return duplicateResult_(dup2);
+    }
     sh = sheet_();
     var start = Math.max(sh.getLastRow() + 1, 2);
     sh.getRange(start, 1, rows.length, HEADERS.length).setValues(rows);
     sh.getRange(start, COL.date, rows.length, 1).setNumberFormat('@');
+    sh.getRange(start, COL.time, rows.length, 1).setNumberFormat('@');
     sh.getRange(start, COL.qty, rows.length, 3).setNumberFormat('#,##0');
   } finally {
     lock.releaseLock();
@@ -362,6 +421,96 @@ function saveRows_(body) {
     firstRow: Math.max(sh.getLastRow() - rows.length + 1, 2)
   };
 }
+
+/** 중복 판정 결과를 사용자에게 보여 줄 모양으로 만든다. */
+function duplicateResult_(dup) {
+  var who = dup.store || '상호없음';
+  var when = dup.time ? (dup.date + ' ' + dup.time) : dup.date;
+  var where = dup.time ? who : ((dup.branch || '지점없음') + ' · ' + who + (dup.total !== '' ? ' · 합계 ' + dup.total + '원' : ''));
+  return {
+    ok: false,
+    code: 'duplicate',
+    error: '이미 등록된 영수증입니다. (' + when + ' · ' + where + ')',
+    duplicate: dup
+  };
+}
+
+/**
+ * 이중등록 찾기. 저장할 행들을 영수증 묶음으로 묶어서 이미 장부에 있는지 본다.
+ *  - 거래시간이 있으면: 같은 날짜 + 같은 시간 + 같은 상호 → 중복
+ *  - 시간이 없으면   : 같은 날짜 + 같은 지점 + 같은 상호 + 같은 총합계금액 → 중복
+ */
+function findDuplicate_(prepared) {
+  var existing = readRows_(sheet_());
+  var byTime = {};
+  var byDayStore = {};
+  for (var i = 0; i < existing.length; i++) {
+    var e = existing[i];
+    if (e.time) {
+      var kt = e.date + '|' + e.time + '|' + e.store;
+      byTime[kt] = (byTime[kt] || 0) + 1;
+    } else {
+      var kn = e.date + '|' + e.branch + '|' + e.store;
+      if (!byDayStore[kn]) byDayStore[kn] = { count: 0, sum: 0 };
+      byDayStore[kn].count++;
+      byDayStore[kn].sum += (typeof e.total === 'number' ? e.total : 0);
+    }
+  }
+
+  // 장부에 들어갈 묶음(같은 영수증) 단위로 합산
+  var groups = [];
+  var index = {};
+  prepared.forEach(function (r) {
+    var key = r.time
+      ? ('T|' + r.date + '|' + r.time + '|' + r.store)
+      : ('N|' + r.date + '|' + r.branch + '|' + r.store);
+    if (!index[key]) {
+      index[key] = { date: r.date, time: r.time, branch: r.branch, store: r.store, total: 0, count: 0 };
+      groups.push(index[key]);
+    }
+    index[key].count++;
+    index[key].total += (typeof r.total === 'number' ? r.total : 0);
+  });
+
+  for (var gi = 0; gi < groups.length; gi++) {
+    var g = groups[gi];
+    if (g.time) {
+      if (byTime[g.date + '|' + g.time + '|' + g.store]) return g;
+    } else {
+      var ex = byDayStore[g.date + '|' + g.branch + '|' + g.store];
+      if (ex && ex.sum === g.total) return g;
+    }
+  }
+  return null;
+}
+
+/** 거래시간 표기를 HH:MM:SS 로 다듬는다. 읽을 수 없으면 빈 문자열. */
+function normTime_(v) {
+  if (v === null || v === undefined) return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return Utilities.formatDate(v, CONFIG.TZ, 'HH:mm:ss');
+  }
+  var s = String(v).trim();
+  if (!s) return '';
+  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(s)) {
+    var p = s.split(':');
+    var h0 = Number(p[0]), m0 = Number(p[1]), s0 = p[2] ? Number(p[2]) : 0;
+    if (h0 > 23 || m0 > 59 || s0 > 59) return '';
+    return pad2_(h0) + ':' + pad2_(m0) + ':' + pad2_(s0);
+  }
+  var digits = s.replace(/[^\d]/g, '');
+  if (!digits) return '';
+  var h, m, sec;
+  if (digits.length === 6) { h = Number(digits.slice(0, 2)); m = Number(digits.slice(2, 4)); sec = Number(digits.slice(4, 6)); }
+  else if (digits.length === 4) { h = Number(digits.slice(0, 2)); m = Number(digits.slice(2, 4)); sec = 0; }
+  else if (digits.length === 5) { h = Number(digits.slice(0, 1)); m = Number(digits.slice(1, 3)); sec = Number(digits.slice(3, 5)); }
+  else if (digits.length === 3) { h = Number(digits.slice(0, 1)); m = Number(digits.slice(1, 3)); sec = 0; }
+  else return '';
+  if (!isFinite(h) || !isFinite(m) || !isFinite(sec)) return '';
+  if (h > 23 || m > 59 || sec > 59) return '';
+  return pad2_(h) + ':' + pad2_(m) + ':' + pad2_(sec);
+}
+function pad2_(n) { return ('0' + n).slice(-2); }
 
 function savePhoto_(photo) {
   var b64 = String(photo.base64 || '').replace(/^data:[^,]*,/, '');
@@ -399,17 +548,19 @@ function updateRow_(body) {
     if (row > sh.getLastRow()) return { ok: false, code: 'bad-row', error: '그 행이 없습니다(이미 지워졌을 수 있습니다).' };
     var map = {
       date: COL.date, branch: COL.branch, store: COL.store, item: COL.item,
-      unit: COL.unit, qty: COL.qty, price: COL.price, total: COL.total
+      unit: COL.unit, qty: COL.qty, price: COL.price, total: COL.total, time: COL.time
     };
     Object.keys(map).forEach(function (k) {
       if (!(k in f)) return;
       var v = f[k];
       if (k === 'date') v = cellDate_(v);
+      else if (k === 'time') v = normTime_(v);
       else if (k === 'qty' || k === 'price' || k === 'total') v = num_(v);
       else v = String(v == null ? '' : v).trim();
       sh.getRange(row, map[k]).setValue(v);
     });
     if ('date' in f) sh.getRange(row, COL.date).setNumberFormat('@');
+    if ('time' in f) sh.getRange(row, COL.time).setNumberFormat('@');
     if ('qty' in f) sh.getRange(row, COL.qty, 1, 3).setNumberFormat('#,##0');
     var values = sh.getRange(row, 1, 1, HEADERS.length).getValues()[0];
     return {
@@ -424,6 +575,7 @@ function updateRow_(body) {
         qty: num_(values[COL.qty - 1]),
         price: num_(values[COL.price - 1]),
         total: num_(values[COL.total - 1]),
+        time: normTime_(values[COL.time - 1]),
         photoId: String(values[COL.photoId - 1] || ''),
         photoUrl: String(values[COL.photoUrl - 1] || ''),
         batchId: String(values[COL.batchId - 1] || '')
@@ -496,6 +648,8 @@ function readReceipt_(body) {
     '거래명세표와 카드결제전표가 함께 있으면 실제 품목만 적고, 카드전표의 합계를 품목으로 따로 적지 마세요.',
     '품목 없는 순수 카드전표만 있으면 상호와 결제금액을 품목 한 줄(품명 "결제금액")로 적으세요.',
     '오늘은 ' + today_() + ' 입니다. 영수증에 날짜가 없으면 오늘 날짜를 쓰세요.',
+    '거래 시간(time)은 영수증·전표에 찍힌 시각을 24시간제 "HH:MM:SS"로 쓰세요. 초가 없으면 "HH:MM:00", 시간이 아예 없으면 빈 문자열로 두세요.',
+    '사진 한 장에 영수증이 여러 장이면 장마다 각자의 거래 시간을 따로 읽으세요.',
     '지점명(branch)은 영수증 상호에 아래 지점 이름이 보이면 그 이름 그대로, 아니면 빈 문자열로 두세요.',
     '지점 목록: ' + branchList,
     '상호(store)는 가게 이름입니다. 품명(item)은 영수증에 적힌 이름 그대로.',
@@ -505,8 +659,8 @@ function readReceipt_(body) {
     '합계·부가세·받은금액·거스름돈 줄은 품목이 아닙니다.',
     '읽을 수 없는 품목은 넣지 마세요. 품목이 하나도 없으면 items 를 빈 배열로 두세요.',
     '아래 JSON 형식으로만 답하세요. 설명·인사·코드블록 금지.',
-    '한 장: {"date":"YYYY-MM-DD","branch":"","store":"","items":[{"item":"품명","unit":"개","qty":1,"price":1000,"total":1000}]}',
-    '여러 장: [{"date":"YYYY-MM-DD","branch":"중방점","store":"","items":[...]},{"date":"YYYY-MM-DD","branch":"칠곡점","store":"","items":[...]}]'
+    '한 장: {"date":"YYYY-MM-DD","time":"HH:MM:SS","branch":"","store":"","items":[{"item":"품명","unit":"개","qty":1,"price":1000,"total":1000}]}',
+    '여러 장: [{"date":"YYYY-MM-DD","time":"14:32:00","branch":"중방점","store":"","items":[...]},{"date":"YYYY-MM-DD","time":"15:10:00","branch":"칠곡점","store":"","items":[...]}]'
   ].join('\n');
 
   function payload_(thinkOff, maxTokens) {
@@ -553,7 +707,7 @@ function readReceipt_(body) {
           plans.splice(a + 1, 0, { think: plans[a].think, max: 8192 });
           continue;
         }
-        if (!out) return { ok: true, model: model, data: { date: today_(), branch: '', store: '', items: [] }, empty: true };
+        if (!out) return { ok: true, model: model, data: { date: today_(), time: '', branch: '', store: '', items: [] }, empty: true };
         return { ok: true, model: model, data: parseReceipt_(out), raw: out };
       }
 
@@ -613,7 +767,7 @@ function parseReceipt_(text) {
     var be = s.lastIndexOf('}');
     if (be > bi) { try { obj = JSON.parse(s.slice(bi, be + 1)); } catch (e2) { obj = null; } }
   }
-  if (obj === null) return { date: today_(), branch: '', store: '', items: [], receipts: 0 };
+  if (obj === null) return { date: today_(), time: '', branch: '', store: '', items: [], receipts: 0 };
 
   var blocks = Array.isArray(obj) ? obj : [obj];
   var items = [];
@@ -623,9 +777,10 @@ function parseReceipt_(text) {
     if (!b || typeof b !== 'object') return;
     var bStore = String(b.store || b['상호'] || b['가맹점'] || '').trim();
     var bDate = cellDate_(b.date || b['날짜']) || '';
+    var bTime = normTime_(b.time != null ? b.time : (b.receiptTime != null ? b.receiptTime : (b['시간'] != null ? b['시간'] : b['거래시간'])));
     var bBranch = resolveBranch_(b.branch || b['지점명'], bStore);
     var list = b.items || b['품목'] || b['items_list'] || [];
-    if (!first && (list.length || bStore)) first = { date: bDate, branch: bBranch, store: bStore };
+    if (!first && (list.length || bStore)) first = { date: bDate, time: bTime, branch: bBranch, store: bStore };
     (Array.isArray(list) ? list : []).forEach(function (it) {
       if (!it || typeof it !== 'object') return;
       var qty = num_(it.qty != null ? it.qty : it['수량']);
@@ -643,15 +798,17 @@ function parseReceipt_(text) {
         price: price,
         total: total,
         date: bDate,
+        time: bTime,
         branch: bBranch,
         store: bStore
       });
     });
   });
 
-  first = first || { date: '', branch: '', store: '' };
+  first = first || { date: '', time: '', branch: '', store: '' };
   return {
     date: first.date || today_(),
+    time: first.time || '',
     branch: first.branch || '',
     store: first.store || '',
     items: items,
