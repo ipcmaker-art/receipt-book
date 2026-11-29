@@ -439,9 +439,9 @@ function recognize(photo){
       var branch = d.branch || '';
       items.forEach(function(it){
         S.regRows.push({
-          date: d.date || today(),
-          branch: branch,
-          store: d.store || '',
+          date: it.date || d.date || today(),
+          branch: it.branch || branch,
+          store: it.store || d.store || '',
           item: it.item || '',
           unit: it.unit || '개',
           qty: it.qty === '' ? '' : it.qty,

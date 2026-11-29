@@ -492,6 +492,7 @@ function readReceipt_(body) {
   var prompt = [
     '이 사진은 한국 마트·건자재 가게·식당의 영수증, 거래명세표, 카드전표입니다.',
     '사진 한 장에 여러 장이 겹쳐 찍혀 있어도 장마다 빠뜨리지 말고 모든 품목을 읽으세요.',
+    '영수증이 여러 장 보이면 장마다 객체를 하나씩 만들어 **배열**로 답하세요. 한 장뿐이면 객체 하나로 답하세요.',
     '거래명세표와 카드결제전표가 함께 있으면 실제 품목만 적고, 카드전표의 합계를 품목으로 따로 적지 마세요.',
     '품목 없는 순수 카드전표만 있으면 상호와 결제금액을 품목 한 줄(품명 "결제금액")로 적으세요.',
     '오늘은 ' + today_() + ' 입니다. 영수증에 날짜가 없으면 오늘 날짜를 쓰세요.',
@@ -504,7 +505,8 @@ function readReceipt_(body) {
     '합계·부가세·받은금액·거스름돈 줄은 품목이 아닙니다.',
     '읽을 수 없는 품목은 넣지 마세요. 품목이 하나도 없으면 items 를 빈 배열로 두세요.',
     '아래 JSON 형식으로만 답하세요. 설명·인사·코드블록 금지.',
-    '{"date":"YYYY-MM-DD","branch":"","store":"","items":[{"item":"품명","unit":"개","qty":1,"price":1000,"total":1000}]}'
+    '한 장: {"date":"YYYY-MM-DD","branch":"","store":"","items":[{"item":"품명","unit":"개","qty":1,"price":1000,"total":1000}]}',
+    '여러 장: [{"date":"YYYY-MM-DD","branch":"중방점","store":"","items":[...]},{"date":"YYYY-MM-DD","branch":"칠곡점","store":"","items":[...]}]'
   ].join('\n');
 
   function payload_(thinkOff, maxTokens) {
@@ -598,59 +600,94 @@ function geminiFinish_(data) {
   } catch (e) { return ''; }
 }
 
-/** 모델이 준 JSON 글자를 {date, branch, store, items[]} 로 다듬는다. */
+/** 모델이 준 JSON 글자를 {date, branch, store, items[]} 로 다듬는다. 사진 한 장에 영수증이 여러 장이면 배열로 온다. */
 function parseReceipt_(text) {
-  var obj = null;
   var s = String(text || '').trim();
-  var i = s.indexOf('{'), j = s.lastIndexOf('}');
-  if (i > -1 && j > i) {
-    try { obj = JSON.parse(s.slice(i, j + 1)); } catch (e) { obj = null; }
+  var obj = null;
+  var ai = s.indexOf('['), bi = s.indexOf('{');
+  if (ai > -1 && (bi === -1 || ai < bi)) {
+    var ae = s.lastIndexOf(']');
+    if (ae > ai) { try { obj = JSON.parse(s.slice(ai, ae + 1)); } catch (e1) { obj = null; } }
   }
-  if (!obj) return { date: today_(), branch: '', store: '', items: [] };
-
-  var branches = branches_();
-  var branch = String(obj.branch || obj['지점명'] || '').trim();
-  if (branch) {
-    var hit = branches.filter(function (b) { return b === branch; })[0];
-    if (!hit) {
-      hit = branches.filter(function (b) {
-        var core = b.replace(/점$/, '').replace(/^본사$/, '본사');
-        return core && (branch.indexOf(core) > -1 || String(obj.store || '').indexOf(core) > -1);
-      })[0];
-    }
-    branch = hit || branch;
-  } else {
-    var storeName = String(obj.store || obj['상호'] || '');
-    var match = branches.filter(function (b) {
-      var core = b.replace(/점$/, '');
-      return core && core.length > 1 && storeName.indexOf(core) > -1;
-    })[0];
-    branch = match || '';
+  if (obj === null && bi > -1) {
+    var be = s.lastIndexOf('}');
+    if (be > bi) { try { obj = JSON.parse(s.slice(bi, be + 1)); } catch (e2) { obj = null; } }
   }
+  if (obj === null) return { date: today_(), branch: '', store: '', items: [], receipts: 0 };
 
-  var items = (obj.items || obj['품목'] || []).map(function (it) {
-    if (!it) return null;
-    var qty = num_(it.qty != null ? it.qty : it['수량']);
-    var total = num_(it.total != null ? it.total : it['합계']);
-    var price = num_(it.price != null ? it.price : it['단가']);
-    if (total === '' && qty !== '' && price !== '') total = Math.round(qty * price);
-    if (price === '' && total !== '') price = qty !== '' && qty > 1 ? Math.round(total / qty) : total;
-    if (qty === '') qty = 1;
-    return {
-      item: String(it.item || it['품명'] || it['상품명'] || '').trim(),
-      unit: String(it.unit || it['단위'] || '개').trim() || '개',
-      qty: qty,
-      price: price,
-      total: total
-    };
-  }).filter(function (it) { return it && (it.item || it.total !== ''); });
+  var blocks = Array.isArray(obj) ? obj : [obj];
+  var items = [];
+  var first = null;
 
+  blocks.forEach(function (b) {
+    if (!b || typeof b !== 'object') return;
+    var bStore = String(b.store || b['상호'] || b['가맹점'] || '').trim();
+    var bDate = cellDate_(b.date || b['날짜']) || '';
+    var bBranch = resolveBranch_(b.branch || b['지점명'], bStore);
+    var list = b.items || b['품목'] || b['items_list'] || [];
+    if (!first && (list.length || bStore)) first = { date: bDate, branch: bBranch, store: bStore };
+    (Array.isArray(list) ? list : []).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var qty = num_(it.qty != null ? it.qty : it['수량']);
+      var total = num_(it.total != null ? it.total : it['합계']);
+      var price = num_(it.price != null ? it.price : it['단가']);
+      if (total === '' && qty !== '' && price !== '') total = Math.round(qty * price);
+      if (price === '' && total !== '') price = (qty !== '' && qty > 1) ? Math.round(total / qty) : total;
+      if (qty === '') qty = 1;
+      var name = String(it.item || it['품명'] || it['상품명'] || '').trim();
+      if (!name && total === '') return;
+      items.push({
+        item: name || '결제금액',
+        unit: normUnit_(it.unit != null ? it.unit : it['단위']),
+        qty: qty,
+        price: price,
+        total: total,
+        date: bDate,
+        branch: bBranch,
+        store: bStore
+      });
+    });
+  });
+
+  first = first || { date: '', branch: '', store: '' };
   return {
-    date: cellDate_(obj.date || obj['날짜']) || today_(),
-    branch: branch,
-    store: String(obj.store || obj['상호'] || '').trim(),
-    items: items
+    date: first.date || today_(),
+    branch: first.branch || '',
+    store: first.store || '',
+    items: items,
+    receipts: blocks.length
   };
+}
+
+/** 영수증에 적힌 지점 이름을 지점 목록에 맞춰 준다. */
+function resolveBranch_(branchRaw, storeName) {
+  var branches = branches_();
+  var branch = String(branchRaw || '').trim();
+  var store = String(storeName || '');
+  function coreOf(b) { return b.replace(/점$/, ''); }
+  if (branch) {
+    var exact = branches.filter(function (b) { return b === branch; })[0];
+    if (exact) return exact;
+    var near = branches.filter(function (b) {
+      var core = coreOf(b);
+      return core && (branch.indexOf(core) > -1 || store.indexOf(core) > -1);
+    })[0];
+    if (near) return near;
+  }
+  var byStore = branches.filter(function (b) {
+    var core = coreOf(b);
+    return core && core.length > 1 && store.indexOf(core) > -1;
+  })[0];
+  return byStore || branch;
+}
+
+/** 단위 표기 정리 — 영수증에 영어로 적힌 흔한 단위만 한국말로. */
+function normUnit_(v) {
+  var u = String(v == null ? '' : v).trim();
+  if (!u) return '개';
+  var map = { EA: '개', EACH: '개', PCS: '개', PC: '개', BOX: '산자', BAG: '봉', SET: '세트', KG: 'kg', G: 'g', L: 'L', ML: 'ml' };
+  var up = u.toUpperCase();
+  return map[up] || u;
 }
 
 /* -------------------------------------------------------------- 개발·검사용 */
