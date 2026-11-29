@@ -42,7 +42,7 @@
 
   /* ---------- common ---------- */
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 1px 2px rgba(23,35,64,.03)}
-  .card h2{font-size:15px;margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .card h2{font-size:15px;margin:0 0 10px;font-weight:700;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
   .card h2 .hint{font-weight:500;font-size:12.5px;color:var(--muted)}
   .btn{
     border:1px solid var(--line);background:#fff;color:var(--slate);padding:11px 16px;border-radius:11px;
@@ -155,6 +155,10 @@
     .stat{min-width:calc(50% - 5px)}
     .filters{grid-template-columns:1fr 1fr}
     .filters .wide{grid-column:1/-1}
+    table{min-width:880px}
+    th,td{padding:6px 6px;font-size:13px}
+    td input,td select{font-size:13px;padding:5px 4px}
+    .c-date{width:112px}.c-branch{width:92px}.c-store{width:180px}.c-item{width:200px}
   }
 </style>
 </head>
