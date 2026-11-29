@@ -119,7 +119,6 @@
   .c-unit{width:62px}.c-qty{width:58px}.c-price{width:92px}.c-total{width:102px}.c-time{width:96px}.c-act{width:44px}.c-manage{width:140px}
   .del{border:0;background:transparent;color:#b3bcc9;font-size:16px;padding:2px 6px;border-radius:7px}
   .del:hover{color:var(--danger);background:#fdeeec}
-  .photo-btn{border:0;background:#eef4fb;color:#2a5d8f;font-size:12px;padding:4px 7px;border-radius:7px;font-weight:600}
   .nowrap{white-space:nowrap}
   .tm-tag{display:block;font-size:11.5px;color:#5b6b80;font-variant-numeric:tabular-nums;margin-top:1px}
 
@@ -152,14 +151,6 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
   .toast.err{background:#8f2c22}
-  .modal{
-    position:fixed;inset:0;background:rgba(16,24,36,.66);display:none;align-items:center;justify-content:center;
-    z-index:90;padding:16px;
-  }
-  .modal.show{display:flex}
-  .modal-in{background:#fff;border-radius:16px;max-width:min(760px,94vw);max-height:88vh;overflow:auto;padding:14px;position:relative}
-  .modal-in img{max-width:100%;border-radius:10px;display:block}
-  .modal-in .x{position:absolute;top:8px;right:10px;border:0;background:#eef1f5;border-radius:50%;width:32px;height:32px;font-size:16px}
   .foot-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(244,246,249,0),var(--bg) 40%);padding:14px 0 4px;display:flex;gap:10px;flex-wrap:wrap}
   .loading{position:fixed;inset:0;background:rgba(244,246,249,.88);display:none;align-items:center;justify-content:center;z-index:70;backdrop-filter:blur(2px)}
   .loading.show{display:flex}
@@ -356,7 +347,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="modal" id="modal"><div class="modal-in"><button class="x" id="modalX">✕</button><img id="modalImg" alt="영수증 사진"></div></div>
 <div class="loading" id="loading"><div class="box"><div class="spin"></div><div class="t" id="loadT">처리 중…</div><div class="s" id="loadS"></div></div></div>
 
 <script src="xlsx.full.min.js"></script>
@@ -699,7 +689,6 @@ function saveAll(){
   var bad = S.regRows.filter(function(r){ return !r.item && !r.total; });
   if (bad.length === S.regRows.length) { toast('저장할 품목이 없습니다.', true); return; }
 
-  var photos = S.photos.map(function(p){ return {base64: p.base64, mimeType: p.mime, filename: p.name}; });
   var rows = S.regRows.map(function(r){
     return {
       date: r.date, time: r.time || '', branch: r.branch, store: r.store, item: r.item,
@@ -708,7 +697,7 @@ function saveAll(){
   });
 
   loading(true, '저장 중…', S.regRows.length + '건을 장부에 적고 있습니다');
-  api({action:'save', rows: rows, photos: photos}, 180000)
+  api({action:'save', rows: rows}, 180000)
     .then(function(res){
       loading(false);
       if (res && !res.ok && res.code === 'duplicate') {
@@ -721,7 +710,7 @@ function saveAll(){
       toast(res.saved + '건을 저장했습니다.');
       S.regRows = []; S.photos = [];
       renderThumbs(); renderReg(); updatePhotoUi();
-      $('status').innerHTML = '<span class="ok">' + res.saved + '건 저장 완료</span> · 사진 ' + (res.photoId ? '보관됨' : '없음');
+      $('status').innerHTML = '<span class="ok">' + res.saved + '건 저장 완료</span>';
       loadList(true);
     })
     .catch(function(e){ loading(false); toast(e.message || '저장하지 못했습니다.', true); });
@@ -779,12 +768,6 @@ function renderList(){
 
     var tdI = el('td');
     tdI.textContent = r.item || '';
-    if (r.photoUrl) {
-      var pb = el('button', 'photo-btn', '🖼 사진');
-      pb.style.marginLeft = '6px';
-      pb.onclick = function(){ openPhoto(r.photoUrl); };
-      tdI.appendChild(pb);
-    }
     tr.appendChild(tdI);
 
     tr.appendChild(el('td', '', r.unit || ''));
@@ -863,11 +846,6 @@ function removeRow(r){
     toast('지웠습니다.');
     loadList(true);
   }).catch(function(e){ loading(false); toast(e.message, true); });
-}
-
-function openPhoto(url){
-  $('modalImg').src = url;
-  $('modal').className = 'modal show';
 }
 
 /* -------------------------------------------------------------- 엑셀 저장 */
@@ -1028,11 +1006,6 @@ function init(){
   ['fStore','fItem'].forEach(function(id){
     $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') loadList(true); });
   });
-
-  // 모달·기타
-  $('modalX').onclick = function(){ $('modal').className = 'modal'; };
-  $('modal').onclick = function(e){ if (e.target === $('modal')) $('modal').className = 'modal'; };
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') $('modal').className = 'modal'; });
 
   // 기본 조회 기간: 이번 달
   quickRange('month');

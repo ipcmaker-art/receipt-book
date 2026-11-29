@@ -4,7 +4,8 @@
   python3 test/run_backend_test.py            # 전체
   python3 test/run_backend_test.py --keep     # 시험 행을 지우지 않음(디버그)
 
-시험이 끝나면 시험으로 넣은 행과 사진은 지워서 장부를 처음 상태(0건)로 되돌린다.
+v3: 저장할 때 영수증 사진을 드라이브에 올리지 않는다(사진 바이트를 보내도 서버가 무시).
+    시험으로 넣은 행은 지워서 장부를 처음 상태(0건)로 되돌린다. 드라이브는 건드리지 않는다.
 """
 import base64, io, json, os, re, sys, time, urllib.request, urllib.error
 
@@ -82,10 +83,11 @@ def main():
     print("■ 1. 상태 확인")
     info = get({"action": "info"})
     check("info ok", info.get("ok") is True)
-    check("서버 v2 배포", info.get("version") == "v2", str(info.get("version")))
+    check("서버 v3 배포", info.get("version") == "v3", str(info.get("version")))
     check("제미나이 키 준비", info.get("gemini") == "ready", info.get("gemini"))
     check("시트 제목", info.get("sheetTitle") == "제이비지_영수증_장부_DB", info.get("sheetTitle"))
-    check("사진 폴더", info.get("folderName") == "영수증전용_사진", info.get("folderName"))
+    check("사진 폴더 정보 없음(사진 저장 안 함)", "folderId" not in info and "folderName" not in info,
+          str([k for k in info if "folder" in k.lower()]))
     headers = info.get("headers") or []
     check("앞 8열 순서 유지",
           headers[:8] == ["날짜", "지점명", "상호", "상품명", "단위", "수량", "단가", "합계"],
@@ -140,32 +142,28 @@ def main():
         seen_times.append(t)
     print("    인식된 시간:", seen_times)
 
-    print("■ 4. 저장 (거래시간 포함)")
+    print("■ 4. 저장 (거래시간 포함 · 사진 없이)")
     b64, _, _ = jpeg_b64(IMG2, max_side=900, quality=70)
     rows_time = [
         {"date": "2026-11-29", "time": "10:15:00", "branch": "진천점", "store": "시험상회", "item": "시멘트", "unit": "포", "qty": 2, "price": 7500, "total": 15000},
         {"date": "2026-11-29", "time": "10:15:00", "branch": "진천점", "store": "시험상회", "item": "철판", "unit": "장", "qty": 1, "price": 32000, "total": 32000},
         {"date": "2026-11-29", "time": "11:40:00", "branch": "월성점", "store": "시험마트", "item": "목재(각재)", "unit": "개", "qty": 5, "price": 5500, "total": 27500},
     ]
+    # 사진 바이트를 일부러 함께 보낸다 — v3 서버는 이걸 무시해야 한다(구버전 클라이언트 호환 확인)
     res, sec = api({"action": "save", "rows": rows_time,
                     "photos": [{"base64": b64, "mimeType": "image/jpeg", "filename": "시험_영수증.jpg"}]})
     check("저장 성공", res.get("ok") is True, f"{sec}s")
     check("3건 저장", res.get("saved") == 3, str(res.get("saved")))
-    photo_id = res.get("photoId") or ""
-    photo_url = res.get("photoUrl") or ""
-    check("사진 ID 기록", bool(photo_id))
-    check("사진 URL 기록", photo_url.startswith("https://drive.google.com/thumbnail"))
-    if photo_url:
-        try:
-            code = urllib.request.urlopen(photo_url, timeout=60).getcode()
-        except Exception as e:
-            code = str(e)
-        check("사진 미리보기 접근(HTTP 200)", code == 200, str(code))
+    check("응답에 사진 ID 없음", not res.get("photoId"), repr(res.get("photoId")))
+    check("응답에 사진 URL 없음", not res.get("photoUrl"), repr(res.get("photoUrl")))
+    check("사진 저장을 하지 않아 저장이 빠름(30초 이내)", sec < 30, f"{sec}s")
     info2 = get({"action": "info"})
     check("행수 +3", info2.get("rows") == start_rows + 3, f"{start_rows} -> {info2.get('rows')}")
     saved = [r for r in rows_of("시험상회")["rows"] if r.get("time") == "10:15:00"]
     check("저장된 행에 거래시간", len(saved) == 2 and {r["item"] for r in saved} == {"시멘트", "철판"},
           str([(r.get('item'), r.get('time')) for r in saved]))
+    check("저장된 행의 사진 칸이 모두 빈 값", all(r.get("photoId") == "" and r.get("photoUrl") == "" for r in saved),
+          str([(r.get("photoId"), r.get("photoUrl")) for r in saved]))
 
     print("■ 5. 이중등록 차단")
     res, _ = api({"action": "save", "rows": rows_time})
@@ -241,14 +239,14 @@ def main():
     chk = api({"action": "list", "item": "철판(수정)"})[0]
     check("수정 내용 조회", chk.get("count") == 1)
 
-    print("■ 8. 삭제 + 사진 정리")
+    print("■ 8. 삭제 (사진 정리 없이 행만)")
     rows_now = rows_of()["rows"]
     to_del = [r["row"] for r in rows_now if r["row"] not in base_row_nums]
     if not keep:
         dl = api({"action": "delete", "rows": to_del})[0]
         check("삭제 ok", dl.get("ok") is True)
         check(f"{len(to_del)}행 삭제", dl.get("deleted") == len(to_del), str(dl.get("deleted")))
-        check("남은 행 참조 없어 사진 휴지통", dl.get("photosTrashed", 0) >= 1, str(dl.get("photosTrashed")))
+        check("사진 휴지통 처리 없음", "photosTrashed" not in dl, str(dl.get("photosTrashed")))
         info3 = get({"action": "info"})
         check("장부 처음 상태로 정리", info3.get("rows") == start_rows, str(info3.get("rows")))
     else:

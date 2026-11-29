@@ -2,25 +2,23 @@
  * ============================================================================
  *  제이비지 영수증 장부 — 백엔드 (Google Apps Script)
  * ----------------------------------------------------------------------------
- *  화면: GitHub Pages (index.html)  ·  저장: 구글 시트 + 드라이브
+ *  화면: GitHub Pages (index.html)  ·  저장: 구글 시트(사진 파일은 저장하지 않음)
  *  로그인 없음. 접속하면 바로 영수증 등록.
  *
  *  POST { action: ... }
  *    info                     준비 상태(시트·폴더·키) 확인
  *    branches                 지점 목록
  *    readreceipt  {base64,mimeType}   영수증 사진 → 품목 8칸 + 거래시간 추출(제미나이)
- *    save         {rows, photos}      품목 행들 저장(+사진 보관). 같은 날짜·시간·상호 중복이면 차단
+ *    save         {rows}              품목 행들만 시트에 저장(사진은 보내지 않는다). 같은 날짜·시간·상호 중복이면 차단
  *    list         {from,to,branch,store,item}  조회
  *    update       {row, fields}       한 행 수정
- *    delete       {rows:[n,...]}      행 삭제(묶음 사진이 남지 않으면 사진도 휴지통)
+ *    delete       {rows:[n,...]}      행 삭제(사진 없음 — 드라이브 손대지 않음)
  *  GET  ?action=info|branches|list...  (같은 동작, 읽기 전용 확인용)
  * ========================================================================== */
 
 var CONFIG = {
   SHEET_TITLE: '제이비지_영수증_장부_DB',
-  FOLDER_NAME: '영수증전용_사진',
   PROP_SHEET_ID: 'RECEIPT_SHEET_ID',
-  PROP_FOLDER_ID: 'RECEIPT_FOLDER_ID',
   PROP_GEMINI_KEY: 'GEMINI_API_KEY',
   TAB_ROWS: '영수증내역',
   TAB_BRANCHES: '지점',
@@ -34,7 +32,8 @@ var CONFIG = {
 };
 
 /** 시트 열 순서 — 앞 8칸이 장부 그 자체(요청 순서 그대로). 뒤는 보조 열(거래시간·관리용).
- *  앞 8칸 순서는 절대 바꾸지 않는다. 영수증시간은 9번째 보조 열. */
+ *  앞 8칸 순서는 절대 바꾸지 않는다. 영수증시간은 9번째 보조 열.
+ *  영수증사진ID·영수증사진URL 은 옛 장부와 열 자리를 맞추려고 남겨 두기만 하고 항상 빈 값이다(사진 저장 안 함). */
 var HEADERS = [
   '날짜', '지점명', '상호', '상품명', '단위', '수량', '단가', '합계',
   '영수증시간', '등록일시', '영수증사진ID', '영수증사진URL', '묶음ID', '행ID'
@@ -43,7 +42,7 @@ var COL = {
   date: 1, branch: 2, store: 3, item: 4, unit: 5, qty: 6, price: 7, total: 8,
   time: 9, createdAt: 10, photoId: 11, photoUrl: 12, batchId: 13, rowId: 14
 };
-var VERSION = 'v2';
+var VERSION = 'v3';
 
 /* ---------------------------------------------------------------- 진입점 */
 
@@ -112,7 +111,7 @@ function json_(obj) {
 function today_() { return Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy-MM-dd'); }
 function nowStamp_() { return Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy-MM-dd HH:mm:ss'); }
 
-/** 시트와 사진 폴더를 확보한다(없으면 만든다). */
+/** 시트를 확보한다(없으면 만든다). 사진 폴더는 쓰지 않는다. */
 function setup_() {
   var p = props_();
   var sheetId = prop_(CONFIG.PROP_SHEET_ID);
@@ -166,19 +165,7 @@ function setup_() {
     bs.setFrozenRows(1);
   }
 
-  // 사진 폴더
-  var folderId = prop_(CONFIG.PROP_FOLDER_ID);
-  var folder = null;
-  if (folderId) {
-    try { folder = DriveApp.getFolderById(folderId); } catch (e) { folder = null; }
-  }
-  if (!folder) {
-    var found = DriveApp.getFoldersByName(CONFIG.FOLDER_NAME);
-    folder = found.hasNext() ? found.next() : DriveApp.createFolder(CONFIG.FOLDER_NAME);
-    p.setProperty(CONFIG.PROP_FOLDER_ID, folder.getId());
-  }
-
-  return { ss: ss, sheet: sh, folder: folder };
+  return { ss: ss, sheet: sh };
 }
 
 function sheet_() { return setup_().sheet; }
@@ -208,8 +195,6 @@ function info_() {
     sheetId: st.ss.getId(),
     sheetUrl: st.ss.getUrl(),
     sheetTitle: st.ss.getName(),
-    folderId: st.folder.getId(),
-    folderName: st.folder.getName(),
     rows: Math.max(0, st.sheet.getLastRow() - 1),
     gemini: key ? 'ready' : 'no-key',
     today: today_(),
@@ -319,7 +304,7 @@ function saveRows_(body) {
   var input = body.rows;
   if (!input || !input.length) return { ok: false, code: 'empty', error: '저장할 품목이 없습니다.' };
 
-  // 1) 저장할 값 정리(사진을 올리기 전에 중복부터 본다 — 막혔을 때 빈 사진이 남지 않게)
+  // 1) 저장할 값 정리
   var prepared = input.map(function (r) {
     var qty = num_(r.qty);
     var price = num_(r.price);
@@ -352,24 +337,6 @@ function saveRows_(body) {
   }
   if (dup) return duplicateResult_(dup);
 
-  // 3) 사진 보관
-  var photoList = [];
-  if (body.photos && body.photos.length) photoList = body.photos.slice();
-  else if (body.photo && body.photo.base64) photoList = [body.photo];
-
-  var photoId = '';
-  var photoUrl = '';
-  if (photoList.length) {
-    var ids = [], urls = [], names = [];
-    for (var pi = 0; pi < photoList.length; pi++) {
-      var saved = savePhoto_(photoList[pi]);
-      if (!saved.ok) return saved;
-      ids.push(saved.id); urls.push(saved.url); names.push(saved.name);
-    }
-    photoId = ids.join(',');
-    photoUrl = urls[0] || '';
-  }
-
   var batchId = 'B' + Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMddHHmmss') +
     '-' + Math.floor(Math.random() * 900 + 100);
   var stamp = nowStamp_();
@@ -386,8 +353,8 @@ function saveRows_(body) {
       r.total,
       r.time,
       stamp,
-      photoId,
-      photoUrl,
+      '',            // 영수증사진ID — 사진을 저장하지 않는다
+      '',            // 영수증사진URL — 사진을 저장하지 않는다
       batchId,
       'R' + idx + '-' + Math.floor(Math.random() * 9000 + 1000)
     ];
@@ -396,12 +363,9 @@ function saveRows_(body) {
   var sh;
   lock.waitLock(30000);
   try {
-    // 사진을 올리는 사이에 같은 영수증이 먼저 들어왔을 수 있으니 한 번 더 본다
+    // 저장 직전에 한 번 더 본다
     var dup2 = findDuplicate_(prepared);
-    if (dup2) {
-      if (photoId) String(photoId).split(',').forEach(function (pid) { try { DriveApp.getFileById(pid).setTrashed(true); } catch (e) {} });
-      return duplicateResult_(dup2);
-    }
+    if (dup2) return duplicateResult_(dup2);
     sh = sheet_();
     var start = Math.max(sh.getLastRow() + 1, 2);
     sh.getRange(start, 1, rows.length, HEADERS.length).setValues(rows);
@@ -416,8 +380,6 @@ function saveRows_(body) {
     ok: true,
     saved: rows.length,
     batchId: batchId,
-    photoId: photoId,
-    photoUrl: photoUrl,
     firstRow: Math.max(sh.getLastRow() - rows.length + 1, 2)
   };
 }
@@ -512,29 +474,6 @@ function normTime_(v) {
 }
 function pad2_(n) { return ('0' + n).slice(-2); }
 
-function savePhoto_(photo) {
-  var b64 = String(photo.base64 || '').replace(/^data:[^,]*,/, '');
-  if (!b64) return { ok: false, code: 'photo', error: '사진 내용이 비어 있습니다.' };
-  if (b64.length > CONFIG.MAX_PHOTO_BASE64) return { ok: false, code: 'photo', error: '사진이 너무 큽니다. 다시 찍어 주세요.' };
-  var mime = String(photo.mimeType || 'image/jpeg').toLowerCase();
-  var ext = mime.indexOf('png') > -1 ? '.png' : (mime.indexOf('pdf') > -1 ? '.pdf' : '.jpg');
-  var name = String(photo.filename || '').trim();
-  if (!name) {
-    name = '영수증_' + Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMdd_HHmmss') + '_' +
-      Math.floor(Math.random() * 9000 + 1000) + ext;
-  }
-  var folder = setup_().folder;
-  var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, name);
-  var file = folder.createFile(blob);
-  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
-  return {
-    ok: true,
-    id: file.getId(),
-    url: 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1600',
-    name: name
-  };
-}
-
 /* ------------------------------------------------------------------- 수정 */
 
 function updateRow_(body) {
@@ -595,37 +534,19 @@ function deleteRows_(body) {
 
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  var photoIds = {};
   var deleted = 0;
-  var sh;
   try {
-    sh = sheet_();
+    var sh = sheet_();
     var last = sh.getLastRow();
     list.forEach(function (r) {
       if (r > last) return;
-      String(sh.getRange(r, COL.photoId).getValue() || '').split(',').forEach(function (pid) {
-        if (pid) photoIds[pid.trim()] = 1;
-      });
       sh.deleteRow(r);
       deleted++;
     });
   } finally {
     lock.releaseLock();
   }
-
-  // 같은 사진을 쓰는 행이 하나도 안 남았으면 사진도 휴지통으로
-  var trashed = 0;
-  if (deleted) {
-    var remain = {};
-    readRows_(sh).forEach(function (r) {
-      String(r.photoId || '').split(',').forEach(function (pid) { if (pid) remain[pid.trim()] = 1; });
-    });
-    Object.keys(photoIds).forEach(function (pid) {
-      if (remain[pid]) return;
-      try { DriveApp.getFileById(pid).setTrashed(true); trashed++; } catch (e) {}
-    });
-  }
-  return { ok: true, deleted: deleted, photosTrashed: trashed };
+  return { ok: true, deleted: deleted };
 }
 
 /* --------------------------------------------------- 영수증 인식 (제미나이) */
@@ -849,14 +770,13 @@ function normUnit_(v) {
 
 /* -------------------------------------------------------------- 개발·검사용 */
 
-/** 편집기에서 한 번 실행: 시트·폴더를 만들고 상태를 기록한다. */
+/** 편집기에서 한 번 실행: 시트를 만들고 상태를 기록한다. */
 function setupNow() {
   var st = setup_();
   Logger.log(JSON.stringify({
     ok: true,
     sheetId: st.ss.getId(),
     sheetUrl: st.ss.getUrl(),
-    folderId: st.folder.getId(),
     gemini: prop_(CONFIG.PROP_GEMINI_KEY) ? 'ready' : 'no-key'
   }));
   return st.ss.getUrl();
