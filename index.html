@@ -496,30 +496,42 @@ function renderReg(){
   $('regEmpty').style.display = S.regRows.length ? 'none' : 'block';
   S.regRows.forEach(function(r, i){
     var tr = document.createElement('tr');
+    var ref = {};   // 이 줄의 입력칸 참조(합계 자동계산 때 화면을 다시 그리지 않으려고)
 
     var tdD = el('td'); var inD = document.createElement('input'); inD.type='date'; inD.value = r.date || '';
     inD.oninput = function(){ r.date = inD.value; };
     tdD.appendChild(inD); tr.appendChild(tdD);
 
     var tdB = el('td');
-    var dlId = 'branches';
     var inB = document.createElement('input');
-    inB.setAttribute('list', dlId);
+    inB.setAttribute('list', 'branches');
     inB.value = r.branch || '';
-    inB.placeholder = '지점';
+    inB.placeholder = '지점명';
     inB.oninput = function(){ r.branch = inB.value; };
     tdB.appendChild(inB); tr.appendChild(tdB);
 
     tr.appendChild(cellInput(r, 'store', '상호', false));
     tr.appendChild(cellInput(r, 'item', '상품명', false));
     tr.appendChild(cellInput(r, 'unit', '단위', false));
-    tr.appendChild(cellInput(r, 'qty', '수량', true, function(){
-      if (r.qty !== '' && r.price !== '') { r.total = Math.round(Number(r.qty) * Number(r.price)); renderReg(); }
-    }));
-    tr.appendChild(cellInput(r, 'price', '단가', true, function(){
-      if (r.qty !== '' && r.price !== '') { r.total = Math.round(Number(r.qty) * Number(r.price)); renderReg(); }
-    }));
-    tr.appendChild(cellInput(r, 'total', '합계', true));
+
+    function recalc(){
+      if (r.qty !== '' && r.price !== '') {
+        r.total = Math.round(Number(r.qty) * Number(r.price));
+        if (ref.total) { ref.total.value = comma(r.total); }
+        updateRegSum();
+      }
+    }
+    tr.appendChild(cellInput(r, 'qty', '수량', true, recalc));
+    tr.appendChild(cellInput(r, 'price', '단가', true, recalc));
+
+    var tdT = el('td', 'num');
+    var inT = document.createElement('input');
+    inT.className = 'num'; inT.inputMode = 'numeric'; inT.placeholder = '합계';
+    inT.value = (r.total === '' || r.total == null) ? '' : comma(r.total);
+    inT.oninput = function(){ r.total = toNum(inT.value); updateRegSum(); };
+    inT.onblur = function(){ inT.value = comma(r.total); };
+    ref.total = inT;
+    tdT.appendChild(inT); tr.appendChild(tdT);
 
     var tdX = el('td');
     var b = el('button', 'del', '✕'); b.title = '이 줄 지우기';
@@ -528,10 +540,13 @@ function renderReg(){
 
     tb.appendChild(tr);
   });
+  updateRegSum();
+  $('btnSave').disabled = !S.regRows.length;
+}
 
+function updateRegSum(){
   var sum = S.regRows.reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0);
   $('regSum').textContent = S.regRows.length ? (S.regRows.length + '건 · 합계 ' + comma(sum) + '원') : '';
-  $('btnSave').disabled = !S.regRows.length;
 }
 
 function cellInput(r, key, ph, isNum, after){
