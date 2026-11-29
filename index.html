@@ -101,7 +101,7 @@
 
   /* ---------- tables ---------- */
   .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
-  table{border-collapse:collapse;width:100%;min-width:1080px}
+  table{border-collapse:collapse;width:100%;min-width:1120px}
   th,td{padding:7px 8px;border-bottom:1px solid #eef1f5;font-size:13.5px;text-align:left;vertical-align:middle}
   th{background:#f7f9fc;color:#48525f;font-weight:600;font-size:12.5px;white-space:nowrap;position:sticky;top:0}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -116,7 +116,7 @@
   td input.num{text-align:right;font-variant-numeric:tabular-nums}
   td input.tm{font-variant-numeric:tabular-nums;letter-spacing:.2px;font-size:13px;color:#3d4a5c}
   .c-date{width:112px}.c-branch{width:100px}.c-store{width:200px}.c-item{width:240px}
-  .c-unit{width:62px}.c-qty{width:58px}.c-price{width:92px}.c-total{width:102px}.c-time{width:96px}.c-act{width:44px}
+  .c-unit{width:62px}.c-qty{width:58px}.c-price{width:92px}.c-total{width:102px}.c-time{width:96px}.c-act{width:44px}.c-manage{width:140px}
   .del{border:0;background:transparent;color:#b3bcc9;font-size:16px;padding:2px 6px;border-radius:7px}
   .del:hover{color:var(--danger);background:#fdeeec}
   .photo-btn{border:0;background:#eef4fb;color:#2a5d8f;font-size:12px;padding:4px 7px;border-radius:7px;font-weight:600}
@@ -178,7 +178,7 @@
     .stat{min-width:calc(50% - 5px)}
     .filters{grid-template-columns:1fr 1fr}
     .filters .wide{grid-column:1/-1}
-    table{min-width:1000px}
+    table{min-width:1060px}
     th,td{padding:6px 6px;font-size:13px}
     td input,td select{font-size:13px;padding:5px 4px}
     .c-date{width:112px}.c-branch{width:92px}.c-store{width:180px}.c-item{width:200px}
@@ -211,7 +211,7 @@
     th,td{padding:9px 10px;font-size:13.5px}
     .c-date{width:132px}.c-branch{width:118px}.c-store{width:210px}
     .c-unit{width:74px}.c-qty{width:78px}.c-price{width:112px}.c-total{width:122px}
-    .c-time{width:112px}.c-act{width:48px}
+    .c-time{width:112px}.c-act{width:52px}.c-manage{width:152px}
     .c-item{width:auto}
     .filters{grid-template-columns:repeat(5,minmax(0,1fr))}
     .filters .wide{grid-column:auto}
@@ -344,7 +344,7 @@
               <th class="c-qty num">수량</th>
               <th class="c-price num">단가</th>
               <th class="c-total num">합계</th>
-              <th class="c-act nowrap">사진</th>
+              <th class="c-manage nowrap"></th>
             </tr>
           </thead>
           <tbody id="listBody"></tbody>
@@ -792,7 +792,7 @@ function renderList(){
     tr.appendChild(el('td', 'num', comma(r.price)));
     tr.appendChild(el('td', 'num nowrap', comma(r.total)));
 
-    var tdA = el('td', 'nowrap');
+    var tdA = el('td', 'c-manage nowrap');
     var bE = el('button', 'btn sm', '수정');
     bE.onclick = function(){ editRow(r); };
     var bD = el('button', 'btn sm', '삭제');
@@ -830,7 +830,7 @@ function editRow(r){
     td.appendChild(inp);
     tr.appendChild(td);
   });
-  var tdA = el('td', 'nowrap');
+  var tdA = el('td', 'c-manage nowrap');
   var bS = el('button', 'btn sm green', '저장');
   var bC = el('button', 'btn sm', '취소');
   bC.style.marginLeft = '4px';
