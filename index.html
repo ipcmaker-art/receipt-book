@@ -213,6 +213,8 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
   .toast.err{background:#8f2c22}
   .foot-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(244,246,249,0),var(--bg) 40%);padding:14px 0 4px;display:flex;gap:10px;flex-wrap:wrap}
+  .foot-actions.right{justify-content:flex-end;align-items:center}
+  .foot-actions.right .hint{margin-right:auto}
   .loading{position:fixed;inset:0;background:rgba(244,246,249,.88);display:none;align-items:center;justify-content:center;z-index:70;backdrop-filter:blur(2px)}
   .loading.show{display:flex}
   .loading .box{background:#fff;border-radius:16px;padding:22px 28px;box-shadow:0 10px 30px rgba(23,35,64,.12);text-align:center;min-width:230px}
@@ -243,7 +245,6 @@
     .tab{font-size:12.5px;line-height:1.3}
     #sheetBranch{min-width:0;flex:1 1 150px}
     .sheet-ctrl .btn{flex:0 1 auto}
-    .sheet-ctrl #btnSheetSave{flex:1 1 100%;justify-content:center}
     table.sheet-table{min-width:1072px}
     table.sheet-table td input{height:38px;padding:0 7px}
     table.sheet-table td select{height:38px;font-size:13px}
@@ -311,11 +312,10 @@
   <!-- ================= 지출내역서 관리 탭 ================= -->
   <section id="viewSheet">
     <div class="card">
-      <h2>지출내역서 입력 <span class="hint">줄마다 <b>지점명</b>을 고르고 <b>💾 한 번에 저장하기</b>를 누르면 각 줄이 그 줄의 지점 장부로 들어갑니다 · 빈 줄은 건너뜁니다</span></h2>
+      <h2>지출내역서 입력 <span class="hint">줄마다 <b>지점명</b>을 고르고 표 아래 <b>💾 한 번에 저장하기</b>를 누르면 각 줄이 그 줄의 지점 장부로 들어갑니다 · 빈 줄은 건너뜁니다</span></h2>
       <div class="row sheet-ctrl">
         <label class="ctrl-lbl" for="sheetBranch">기본 지점</label>
         <select id="sheetBranch"><option value="">지점을 고르세요</option></select>
-        <button class="btn green" id="btnSheetSave">💾 한 번에 저장하기</button>
         <span class="spacer"></span>
         <button class="btn sm" id="btnSheetAdd5">+ 5줄 더</button>
         <button class="btn sm ghost" id="btnSheetClear">입력 비우기</button>
@@ -350,9 +350,9 @@
         · 수량 × 금액 = 합계금액이 자동 계산됩니다(직접 고칠 수 있습니다).<br>
         · 거래처 · 명칭 · 규격 · 합계금액이 모두 빈 줄은 저장하지 않습니다. Enter를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 <b>지점명</b>으로 넘어갑니다.
       </div>
-      <div class="foot-actions">
-        <button class="btn green" id="btnSheetSave2">💾 한 번에 저장하기</button>
+      <div class="foot-actions right">
         <span class="hint" id="sheetFootSum"></span>
+        <button class="btn green" id="btnSheetSave2">💾 한 번에 저장하기</button>
       </div>
     </div>
   </section>
@@ -1571,8 +1571,7 @@ function init(){
   $('tabReg').onclick = function(){ switchTab('reg'); };
   $('tabList').onclick = function(){ switchTab('list'); };
 
-  // 지출내역서 관리
-  $('btnSheetSave').onclick = function(){ ledgerSave(false); };
+  // 지출내역서 관리 (저장 버튼은 표 아래 오른쪽 하나)
   $('btnSheetSave2').onclick = function(){ ledgerSave(false); };
   $('btnSheetAdd5').onclick = function(){ ledgerAddLines(5); };
   $('btnSheetClear').onclick = ledgerClear;
