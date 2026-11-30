@@ -168,22 +168,32 @@
   .sheet-sum{font-size:13px;color:#48525f;margin-top:10px}
   .sheet-sum b{color:var(--navy);font-size:15px;font-variant-numeric:tabular-nums}
   .sheet-hint{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.65}
-  table.sheet-table{min-width:1010px}
-  table.sheet-table th{padding:8px 6px;font-size:12px}
-  table.sheet-table td{padding:2px 3px;border-bottom:1px solid #f1f4f8}
+  /* 엑셀 시트처럼 보이도록 칸마다 격자 테두리를 준다(안내문구 없이 빈 칸) */
+  #viewSheet .tbl-wrap{border:1px solid #c3cedb;border-radius:6px;background:#fff}
+  table.sheet-table{min-width:1010px;table-layout:fixed;border-collapse:collapse}
+  table.sheet-table th{
+    padding:9px 6px;font-size:12px;font-weight:700;color:#3d4a5c;text-align:center;
+    background:#eef2f7;border:1px solid #c3cedb;letter-spacing:-.2px;
+  }
+  table.sheet-table th.num{text-align:right;padding-right:10px}
+  table.sheet-table td{padding:0;border:1px solid #c3cedb;background:#fff}
   table.sheet-table td input{
-    width:100%;padding:7px 6px;border-radius:7px;font-size:13px;border:1px solid transparent;
+    width:100%;height:34px;padding:0 8px;border:0;border-radius:0;font-size:13px;
     background:transparent;min-width:0;color:inherit;
   }
-  table.sheet-table td input:hover{background:#f4f7fb}
-  table.sheet-table td input:focus{background:#fff;border-color:var(--emerald);outline:none;box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  table.sheet-table td input:hover{background:#f5f9fd}
+  table.sheet-table td input:focus{background:#fff;outline:none;box-shadow:inset 0 0 0 2px #2563eb}
   table.sheet-table td input.num{text-align:right;font-variant-numeric:tabular-nums}
-  table.sheet-table td.no{text-align:center;color:#9aa5b4;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;background:#fafbfd}
-  table.sheet-table tr.filled td.no{color:#0a7a5c;background:var(--emerald-soft)}
-  table.sheet-table tr.filled td{background:#fcfffd}
+  table.sheet-table td input[type=date]{padding:0 5px;font-size:13px}
+  table.sheet-table td.no{
+    text-align:center;color:#8a96a6;font-size:12.5px;font-weight:700;
+    font-variant-numeric:tabular-nums;background:#eef2f7;
+  }
+  table.sheet-table tbody tr.filled td{background:#f7fdfa}
+  table.sheet-table tbody tr.filled td.no{color:#0a7a5c;background:var(--emerald-soft)}
   .c-no{width:40px}.c-sdate{width:146px}.c-sstore{width:152px}.c-sitem{width:auto}
-  .c-sspec{width:112px}.c-sunit{width:66px}.c-sqty{width:70px}.c-sprice{width:100px}
-  .c-stotal{width:118px}.c-snote{width:152px}
+  .c-sspec{width:132px}.c-sunit{width:66px}.c-sqty{width:70px}.c-sprice{width:100px}
+  .c-stotal{width:118px}.c-snote{width:148px}
 
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
@@ -228,6 +238,7 @@
     .sheet-ctrl .btn{flex:0 1 auto}
     .sheet-ctrl #btnSheetSave{flex:1 1 100%;justify-content:center}
     table.sheet-table{min-width:940px}
+    table.sheet-table td input{height:38px;padding:0 7px}
     .c-sdate{width:134px}
   }
 
@@ -309,16 +320,16 @@
         <table id="sheetTable" class="sheet-table">
           <thead>
             <tr>
-              <th class="c-no">#</th>
-              <th class="c-sdate">날짜</th>
-              <th class="c-sstore">거래처</th>
-              <th class="c-sitem">명칭</th>
-              <th class="c-sspec">규격</th>
-              <th class="c-sunit">단위</th>
-              <th class="c-sqty num">수량</th>
-              <th class="c-sprice num">금액</th>
-              <th class="c-stotal num">합계금액</th>
-              <th class="c-snote">비고</th>
+              <th class="c-no" scope="col">#</th>
+              <th class="c-sdate" scope="col">날짜</th>
+              <th class="c-sstore" scope="col">거래처</th>
+              <th class="c-sitem" scope="col">명칭</th>
+              <th class="c-sspec" scope="col">규격</th>
+              <th class="c-sunit" scope="col">단위</th>
+              <th class="c-sqty num" scope="col">수량</th>
+              <th class="c-sprice num" scope="col">금액</th>
+              <th class="c-stotal num" scope="col">합계금액</th>
+              <th class="c-snote" scope="col">비고</th>
             </tr>
           </thead>
           <tbody id="sheetBody"></tbody>
@@ -1222,6 +1233,7 @@ function renderLedger(){
     var tdD = document.createElement('td');
     var inD = document.createElement('input');
     inD.type = 'date'; inD.value = r.date || '';
+    inD.setAttribute('aria-label', '날짜 ' + (i + 1) + '번째 줄');
     inD.oninput = function(){ ledgerSetDate(i, inD.value); ledgerMark(i); };
     tdD.appendChild(inD); tr.appendChild(tdD); ref.date = inD;
 
@@ -1229,7 +1241,8 @@ function renderLedger(){
     [['store', '거래처'], ['item', '명칭'], ['spec', '규격'], ['unit', '단위']].forEach(function(p){
       var td = document.createElement('td');
       var inp = document.createElement('input');
-      inp.type = 'text'; inp.placeholder = p[1]; inp.value = r[p[0]] || '';
+      inp.type = 'text'; inp.value = r[p[0]] || '';
+      inp.setAttribute('aria-label', p[1] + ' ' + (i + 1) + '번째 줄');
       inp.oninput = function(){ r[p[0]] = inp.value; ledgerMark(i); updateLedgerSum(); };
       td.appendChild(inp); tr.appendChild(td); ref[p[0]] = inp;
     });
@@ -1239,7 +1252,7 @@ function renderLedger(){
       var td = el('td', 'num');
       var inp = document.createElement('input');
       inp.className = 'num'; inp.inputMode = 'numeric';
-      inp.placeholder = (k === 'qty') ? '1' : '금액';
+      inp.setAttribute('aria-label', (k === 'qty' ? '수량' : '금액') + ' ' + (i + 1) + '번째 줄');
       inp.value = (r[k] === '' || r[k] == null) ? '' : comma(r[k]);
       inp.oninput = function(){ r[k] = toNum(inp.value); ledgerCalc(i); ledgerMark(i); updateLedgerSum(); };
       inp.onblur = function(){ inp.value = (r[k] === '' || r[k] == null) ? '' : comma(r[k]); };
@@ -1249,7 +1262,8 @@ function renderLedger(){
     // 합계금액 — 자동으로 채우고, 직접 고치면 그 값을 쓴다
     var tdT = el('td', 'num');
     var inT = document.createElement('input');
-    inT.className = 'num'; inT.inputMode = 'numeric'; inT.placeholder = '자동';
+    inT.className = 'num'; inT.inputMode = 'numeric';
+    inT.setAttribute('aria-label', '합계금액 ' + (i + 1) + '번째 줄');
     inT.value = (r.total === '' || r.total == null) ? '' : comma(r.total);
     inT.oninput = function(){ r.total = toNum(inT.value); r.totalAuto = false; ledgerMark(i); updateLedgerSum(); };
     inT.onblur = function(){ inT.value = (r.total === '' || r.total == null) ? '' : comma(r.total); };
@@ -1258,7 +1272,8 @@ function renderLedger(){
     // 비고
     var tdN = document.createElement('td');
     var inN = document.createElement('input');
-    inN.type = 'text'; inN.placeholder = '비고'; inN.value = r.note || '';
+    inN.type = 'text'; inN.value = r.note || '';
+    inN.setAttribute('aria-label', '비고 ' + (i + 1) + '번째 줄');
     inN.oninput = function(){ r.note = inN.value; ledgerMark(i); updateLedgerSum(); };
     tdN.appendChild(inN); tr.appendChild(tdN); ref.note = inN;
 
