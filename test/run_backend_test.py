@@ -213,7 +213,8 @@ def main():
     base_br = len([r for r in base["rows"] if r["branch"] == "월성점"])
     base_day = len([r for r in base["rows"] if r["date"] == "2026-11-29"])
     base_store = len([r for r in base["rows"] if "시험마트" in r["store"]])
-    base_item = len([r for r in base["rows"] if "철판" in r["item"]])
+    # 명칭·규격 어느 쪽에 있어도 찾는다(v5) — 기준도 같은 규칙으로 센다
+    base_item = len([r for r in base["rows"] if "철판" in (r.get("item") or "") or "철판" in (r.get("spec") or "")])
     check("추가된 행 수", len(new_rows) == 9, str(len(new_rows)))
     delta = allq.get("total", 0) - base_total
     check("합계 증분", delta == 15000 + 32000 + 27500 + 500 + 47000 + 7000 + 4000, str(delta))
@@ -235,7 +236,8 @@ def main():
     print("■ 7. 수정")
     target = [r for r in allq["rows"] if r["item"] == "철판" and r.get("time") == "10:15:00"][0]
     up = api({"action": "update", "row": target["row"],
-              "fields": {"item": "철판(수정)", "qty": 3, "price": 33000, "total": 99000, "time": "10:21:45"}})[0]
+              "fields": {"item": "철판(수정)", "spec": "수정규격", "note": "수정비고",
+                         "qty": 3, "price": 33000, "total": 99000, "time": "10:21:45"}})[0]
     check("수정 ok", up.get("ok") is True)
     check("수정값 반영", up.get("row", {}).get("item") == "철판(수정)" and up["row"]["spec"] == "수정규격" and up["row"]["note"] == "수정비고"
           and up["row"]["total"] == 99000 and up["row"]["time"] == "10:21:45",
