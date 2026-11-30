@@ -4,7 +4,7 @@
   python3 test/run_backend_test.py            # 전체
   python3 test/run_backend_test.py --keep     # 시험 행을 지우지 않음(디버그)
 
-v4: 엑셀 이관용 import · 지점 탭 자동 등록 · 저장 시 force(중복 예외 허용).
+v5: 장부 10열(날짜·지점명·거래처·명칭·규격·단위·수량·금액·합계금액·비고) + 보조 6열.
     시험으로 넣은 행은 지워서 장부를 처음 상태로 되돌린다. 드라이브는 건드리지 않는다.
 """
 import base64, io, json, os, re, sys, time, urllib.request, urllib.error
@@ -83,16 +83,17 @@ def main():
     print("■ 1. 상태 확인")
     info = get({"action": "info"})
     check("info ok", info.get("ok") is True)
-    check("서버 v4 배포", info.get("version") == "v4", str(info.get("version")))
+    check("서버 v5 배포", info.get("version") == "v5", str(info.get("version")))
     check("제미나이 키 준비", info.get("gemini") == "ready", info.get("gemini"))
     check("시트 제목", info.get("sheetTitle") == "제이비지_영수증_장부_DB", info.get("sheetTitle"))
     check("사진 폴더 정보 없음(사진 저장 안 함)", "folderId" not in info and "folderName" not in info,
           str([k for k in info if "folder" in k.lower()]))
     headers = info.get("headers") or []
-    check("앞 8열 순서 유지",
-          headers[:8] == ["날짜", "지점명", "상호", "상품명", "단위", "수량", "단가", "합계"],
-          str(headers[:8]))
-    check("9번째 보조 열 = 영수증시간", len(headers) > 8 and headers[8] == "영수증시간", str(headers[8:9]))
+    check("앞 10열 순서",
+          headers[:10] == ["날짜", "지점명", "거래처", "명칭", "규격", "단위", "수량", "금액", "합계금액", "비고"],
+          str(headers[:10]))
+    check("11번째부터 보조 열", headers[10:16] == ["영수증시간", "등록일시", "영수증사진ID", "영수증사진URL", "묶음ID", "행ID"],
+          str(headers[10:16]))
     start_rows = info.get("rows", -1)
     base = rows_of()
     base_row_nums = {r["row"] for r in base["rows"]}
@@ -145,7 +146,7 @@ def main():
     print("■ 4. 저장 (거래시간 포함 · 사진 없이)")
     b64, _, _ = jpeg_b64(IMG2, max_side=900, quality=70)
     rows_time = [
-        {"date": "2026-11-29", "time": "10:15:00", "branch": "진천점", "store": "시험상회", "item": "시멘트", "unit": "포", "qty": 2, "price": 7500, "total": 15000},
+        {"date": "2026-11-29", "time": "10:15:00", "branch": "진천점", "store": "시험상회", "item": "시멘트", "spec": "외장형", "unit": "포", "qty": 2, "price": 7500, "total": 15000, "note": "시험비고"},
         {"date": "2026-11-29", "time": "10:15:00", "branch": "진천점", "store": "시험상회", "item": "철판", "unit": "장", "qty": 1, "price": 32000, "total": 32000},
         {"date": "2026-11-29", "time": "11:40:00", "branch": "월성점", "store": "시험마트", "item": "목재(각재)", "unit": "개", "qty": 5, "price": 5500, "total": 27500},
     ]
@@ -162,6 +163,8 @@ def main():
     saved = [r for r in rows_of("시험상회")["rows"] if r.get("time") == "10:15:00"]
     check("저장된 행에 거래시간", len(saved) == 2 and {r["item"] for r in saved} == {"시멘트", "철판"},
           str([(r.get('item'), r.get('time')) for r in saved]))
+    check("저장된 행에 규격·비고", any(r.get("spec") == "외장형" for r in saved) and any(r.get("note") == "시험비고" for r in saved),
+          str([(r.get("item"), r.get("spec"), r.get("note")) for r in saved]))
     check("저장된 행의 사진 칸이 모두 빈 값", all(r.get("photoId") == "" and r.get("photoUrl") == "" for r in saved),
           str([(r.get("photoId"), r.get("photoUrl")) for r in saved]))
 
@@ -225,8 +228,8 @@ def main():
     check("상품명 필터(철판)", iq.get("count") == base_item + 2, f"{iq.get('count')} (기존 {base_item})")
     order_ok = all(r["date"] <= n["date"] for r, n in zip(allq["rows"], allq["rows"][1:]))
     check("날짜 오름차순", order_ok)
-    check("열 순서(8칸) 존재", all(k in allq["rows"][0] for k in
-          ["date", "branch", "store", "item", "unit", "qty", "price", "total"]))
+    check("열 순서(10칸) 존재", all(k in allq["rows"][0] for k in
+          ["date", "branch", "store", "item", "spec", "unit", "qty", "price", "total", "note"]))
     check("조회 행에 time 필드", all("time" in r for r in allq["rows"]))
 
     print("■ 7. 수정")
@@ -234,7 +237,8 @@ def main():
     up = api({"action": "update", "row": target["row"],
               "fields": {"item": "철판(수정)", "qty": 3, "price": 33000, "total": 99000, "time": "10:21:45"}})[0]
     check("수정 ok", up.get("ok") is True)
-    check("수정값 반영", up.get("row", {}).get("item") == "철판(수정)" and up["row"]["total"] == 99000 and up["row"]["time"] == "10:21:45",
+    check("수정값 반영", up.get("row", {}).get("item") == "철판(수정)" and up["row"]["spec"] == "수정규격" and up["row"]["note"] == "수정비고"
+          and up["row"]["total"] == 99000 and up["row"]["time"] == "10:21:45",
           json.dumps(up.get("row"), ensure_ascii=False)[:140])
     chk = api({"action": "list", "item": "철판(수정)"})[0]
     check("수정 내용 조회", chk.get("count") == 1)

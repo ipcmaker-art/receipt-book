@@ -101,7 +101,7 @@
 
   /* ---------- tables ---------- */
   .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
-  table{border-collapse:collapse;width:100%;min-width:1120px}
+  table{border-collapse:collapse;width:100%;min-width:1240px}
   th,td{padding:7px 8px;border-bottom:1px solid #eef1f5;font-size:13.5px;text-align:left;vertical-align:middle}
   th{background:#f7f9fc;color:#48525f;font-weight:600;font-size:12.5px;white-space:nowrap;position:sticky;top:0}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -115,8 +115,9 @@
   td input:focus,td select:focus{background:#fff;border-color:var(--emerald);outline:none;box-shadow:0 0 0 3px rgba(15,157,118,.12)}
   td input.num{text-align:right;font-variant-numeric:tabular-nums}
   td input.tm{font-variant-numeric:tabular-nums;letter-spacing:.2px;font-size:13px;color:#3d4a5c}
-  .c-date{width:112px}.c-branch{width:100px}.c-store{width:200px}.c-item{width:240px}
-  .c-unit{width:62px}.c-qty{width:58px}.c-price{width:92px}.c-total{width:102px}.c-time{width:96px}.c-act{width:44px}.c-manage{width:140px}
+  .c-date{width:112px}.c-branch{width:94px}.c-store{width:150px}.c-item{width:190px}.c-spec{width:104px}
+  .c-unit{width:60px}.c-qty{width:58px}.c-price{width:90px}.c-total{width:100px}.c-note{width:118px}
+  .c-time{width:94px}.c-act{width:42px}.c-manage{width:134px}
   .del{border:0;background:transparent;color:#b3bcc9;font-size:16px;padding:2px 6px;border-radius:7px}
   .del:hover{color:var(--danger);background:#fdeeec}
   .nowrap{white-space:nowrap}
@@ -156,6 +157,34 @@
   .modal .total-view{margin-top:12px;font-size:13.5px;color:#48525f}
   .modal .total-view b{color:var(--navy);font-size:16px;font-variant-numeric:tabular-nums}
 
+  /* ---------- 지출내역서 관리 (20줄) ---------- */
+  .sheet-ctrl{gap:9px}
+  .ctrl-lbl{font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:-.2px}
+  #sheetBranch{
+    border:1px solid #cfd8e3;border-radius:10px;padding:10px 12px;font-size:14.5px;font-weight:700;
+    color:var(--navy);background:#fff;min-width:196px;max-width:100%;
+  }
+  #sheetBranch:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  .sheet-sum{font-size:13px;color:#48525f;margin-top:10px}
+  .sheet-sum b{color:var(--navy);font-size:15px;font-variant-numeric:tabular-nums}
+  .sheet-hint{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.65}
+  table.sheet-table{min-width:1010px}
+  table.sheet-table th{padding:8px 6px;font-size:12px}
+  table.sheet-table td{padding:2px 3px;border-bottom:1px solid #f1f4f8}
+  table.sheet-table td input{
+    width:100%;padding:7px 6px;border-radius:7px;font-size:13px;border:1px solid transparent;
+    background:transparent;min-width:0;color:inherit;
+  }
+  table.sheet-table td input:hover{background:#f4f7fb}
+  table.sheet-table td input:focus{background:#fff;border-color:var(--emerald);outline:none;box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  table.sheet-table td input.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.sheet-table td.no{text-align:center;color:#9aa5b4;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;background:#fafbfd}
+  table.sheet-table tr.filled td.no{color:#0a7a5c;background:var(--emerald-soft)}
+  table.sheet-table tr.filled td{background:#fcfffd}
+  .c-no{width:40px}.c-sdate{width:146px}.c-sstore{width:152px}.c-sitem{width:auto}
+  .c-sspec{width:112px}.c-sunit{width:66px}.c-sqty{width:70px}.c-sprice{width:100px}
+  .c-stotal{width:118px}.c-snote{width:152px}
+
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
   .empty .ic{font-size:30px;display:block;margin-bottom:8px}
@@ -184,15 +213,22 @@
     .stat{min-width:calc(50% - 5px)}
     .filters{grid-template-columns:1fr 1fr}
     .filters .wide{grid-column:1/-1}
-    table{min-width:1060px}
+    table{min-width:1180px}
     th,td{padding:6px 6px;font-size:13px}
     td input,td select{font-size:13px;padding:5px 4px}
     .modal .box{padding:16px 15px}
     .modal .filters{grid-template-columns:1fr 1fr}
     .modal .filters .wide{grid-column:1/-1}
     .c-date{width:112px}.c-branch{width:92px}.c-store{width:180px}.c-item{width:200px}
+    .c-spec{width:104px}.c-note{width:112px}
     .btn.recognize{width:100%;justify-content:center}
     .recog-row{border-top:0;padding-top:0}
+    .tab{font-size:12.5px;line-height:1.3}
+    #sheetBranch{min-width:0;flex:1 1 150px}
+    .sheet-ctrl .btn{flex:0 1 auto}
+    .sheet-ctrl #btnSheetSave{flex:1 1 100%;justify-content:center}
+    table.sheet-table{min-width:940px}
+    .c-sdate{width:134px}
   }
 
   /* ---------- PC 넓은 화면 ---------- */
@@ -220,12 +256,15 @@
     .tbl-wrap{overflow:visible}
     table{min-width:0;table-layout:fixed}
     th,td{padding:9px 10px;font-size:13.5px}
-    .c-date{width:132px}.c-branch{width:118px}.c-store{width:210px}
-    .c-unit{width:74px}.c-qty{width:78px}.c-price{width:112px}.c-total{width:122px}
-    .c-time{width:112px}.c-act{width:52px}.c-manage{width:152px}
+    .c-date{width:122px}.c-branch{width:104px}.c-store{width:188px}
+    .c-spec{width:130px}
+    .c-unit{width:70px}.c-qty{width:74px}.c-price{width:104px}.c-total{width:112px}.c-note{width:150px}
+    .c-time{width:108px}.c-act{width:48px}.c-manage{width:146px}
     .c-item{width:auto}
     .filters{grid-template-columns:repeat(5,minmax(0,1fr))}
     .filters .wide{grid-column:auto}
+    table.sheet-table{min-width:0}
+    table.sheet-table td input{font-size:13.5px;padding:8px 7px}
   }
 </style>
 </head>
@@ -241,7 +280,8 @@
       </div>
     </div>
     <div class="tabs">
-      <button class="tab on" id="tabReg" data-tab="reg">📷 영수증 등록</button>
+      <button class="tab on" id="tabSheet" data-tab="sheet">📝 지출내역서 관리</button>
+      <button class="tab" id="tabReg" data-tab="reg">📷 영수증 등록</button>
       <button class="tab" id="tabList" data-tab="list">📊 내역 조회 · 엑셀저장</button>
     </div>
   </div>
@@ -249,8 +289,55 @@
 
 <div class="wrap">
 
+  <!-- ================= 지출내역서 관리 탭 ================= -->
+  <section id="viewSheet">
+    <div class="card">
+      <h2>지출내역서 입력 <span class="hint">줄마다 적고 <b>💾 선택된 지점으로 저장</b>을 누르면 그 지점 장부로 들어갑니다 · 빈 줄은 건너뜁니다</span></h2>
+      <div class="row sheet-ctrl">
+        <label class="ctrl-lbl" for="sheetBranch">선택 지점</label>
+        <select id="sheetBranch"><option value="">지점을 고르세요</option></select>
+        <button class="btn green" id="btnSheetSave">💾 선택된 지점으로 저장</button>
+        <span class="spacer"></span>
+        <button class="btn sm" id="btnSheetAdd5">+ 5줄 더</button>
+        <button class="btn sm ghost" id="btnSheetClear">입력 비우기</button>
+      </div>
+      <div class="sheet-sum" id="sheetSum">입력 0줄 · 합계 <b>0원</b></div>
+    </div>
+
+    <div class="card">
+      <div class="tbl-wrap">
+        <table id="sheetTable" class="sheet-table">
+          <thead>
+            <tr>
+              <th class="c-no">#</th>
+              <th class="c-sdate">날짜</th>
+              <th class="c-sstore">거래처</th>
+              <th class="c-sitem">명칭</th>
+              <th class="c-sspec">규격</th>
+              <th class="c-sunit">단위</th>
+              <th class="c-sqty num">수량</th>
+              <th class="c-sprice num">금액</th>
+              <th class="c-stotal num">합계금액</th>
+              <th class="c-snote">비고</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+        </table>
+      </div>
+      <div class="sheet-hint">
+        · 날짜는 한 번 정하면 아래 줄도 같은 날로 따라갑니다(그 줄의 날짜를 직접 고치면 거기서부터 새 날짜).<br>
+        · 수량 × 금액 = 합계금액이 자동 계산됩니다(직접 고칠 수 있습니다).<br>
+        · 거래처 · 명칭 · 규격 · 합계금액이 모두 빈 줄은 저장하지 않습니다. 줄 끝에서 Enter를 누르면 아래 줄로 넘어갑니다.
+      </div>
+      <div class="foot-actions">
+        <button class="btn green" id="btnSheetSave2">💾 선택된 지점으로 저장</button>
+        <span class="hint" id="sheetFootSum"></span>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= 등록 탭 ================= -->
-  <section id="viewReg">
+  <section id="viewReg" style="display:none">
     <div class="card">
       <h2>영수증 사진 <span class="hint">올려 두고 <b>🔍 인식 시작</b>을 누르면 읽습니다 · 여러 장도 됩니다</span></h2>
       <div class="drop" id="drop">
@@ -284,12 +371,14 @@
             <tr>
               <th class="c-date">날짜</th>
               <th class="c-branch">지점명</th>
-              <th class="c-store">상호</th>
-              <th class="c-item">상품명</th>
+              <th class="c-store">거래처</th>
+              <th class="c-item">명칭</th>
+              <th class="c-spec">규격</th>
               <th class="c-unit">단위</th>
               <th class="c-qty num">수량</th>
-              <th class="c-price num">단가</th>
-              <th class="c-total num">합계</th>
+              <th class="c-price num">금액</th>
+              <th class="c-total num">합계금액</th>
+              <th class="c-note">비고</th>
               <th class="c-time">거래시간</th>
               <th class="c-act"></th>
             </tr>
@@ -321,8 +410,8 @@
         <div class="f"><label for="fBranch">지점명</label>
           <select id="fBranch"><option value="">전체 지점</option></select>
         </div>
-        <div class="f"><label for="fStore">상호</label><input type="text" id="fStore" placeholder="예: 이마트"></div>
-        <div class="f wide"><label for="fItem">상품명</label><input type="text" id="fItem" placeholder="예: 시멘트"></div>
+        <div class="f"><label for="fStore">거래처</label><input type="text" id="fStore" placeholder="예: 동신철물상회"></div>
+        <div class="f wide"><label for="fItem">명칭 · 규격</label><input type="text" id="fItem" placeholder="예: 시멘트"></div>
       </div>
       <div class="row" style="margin-top:12px">
         <button class="btn primary" id="btnSearch">🔍 조회</button>
@@ -353,12 +442,14 @@
             <tr>
               <th class="c-date">날짜</th>
               <th class="c-branch">지점명</th>
-              <th class="c-store">상호</th>
-              <th class="c-item">상품명</th>
+              <th class="c-store">거래처</th>
+              <th class="c-item">명칭</th>
+              <th class="c-spec">규격</th>
               <th class="c-unit">단위</th>
               <th class="c-qty num">수량</th>
-              <th class="c-price num">단가</th>
-              <th class="c-total num">합계</th>
+              <th class="c-price num">금액</th>
+              <th class="c-total num">합계금액</th>
+              <th class="c-note">비고</th>
               <th class="c-manage nowrap"></th>
             </tr>
           </thead>
@@ -381,12 +472,14 @@
     <div class="filters">
       <div class="f"><label for="aDate">날짜</label><input type="date" id="aDate"></div>
       <div class="f"><label for="aBranch">지점명</label><input type="text" id="aBranch" list="branches" placeholder="지점 선택·입력"></div>
-      <div class="f"><label for="aStore">상호</label><input type="text" id="aStore" placeholder="예: 동신철물상회"></div>
-      <div class="f"><label for="aItem">상품명</label><input type="text" id="aItem" placeholder="예: 실리콘"></div>
+      <div class="f"><label for="aStore">거래처</label><input type="text" id="aStore" placeholder="예: 동신철물상회"></div>
+      <div class="f"><label for="aItem">명칭</label><input type="text" id="aItem" placeholder="예: 실리콘"></div>
+      <div class="f"><label for="aSpec">규격</label><input type="text" id="aSpec" placeholder="예: 외장형 500ml"></div>
       <div class="f"><label for="aUnit">단위</label><input type="text" id="aUnit" placeholder="개"></div>
       <div class="f"><label for="aQty">수량</label><input type="number" id="aQty" min="0" step="any" placeholder="1"></div>
-      <div class="f"><label for="aPrice">단가</label><input type="text" id="aPrice" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="aTotal">합계</label><input type="text" id="aTotal" inputmode="numeric" placeholder="수량×단가 자동"></div>
+      <div class="f"><label for="aPrice">금액</label><input type="text" id="aPrice" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="aTotal">합계금액</label><input type="text" id="aTotal" inputmode="numeric" placeholder="수량×금액 자동"></div>
+      <div class="f"><label for="aNote">비고</label><input type="text" id="aNote" placeholder="선택"></div>
       <div class="f"><label for="aTime">거래시간 (선택)</label><input type="text" id="aTime" placeholder="HH:MM:SS"></div>
     </div>
     <div class="total-view">합계 <b id="aTotalView">0 원</b></div>
@@ -412,7 +505,9 @@ var API = 'https://script.google.com/macros/s/AKfycbxVxHMSTplD47d9Xu9rLmB3Mfks5Z
 
 var S = {
   branchList: [],
-  regRows: [],       // {date, time, branch, store, item, unit, qty, price, total}
+  regRows: [],       // {date, time, branch, store(거래처), item(명칭), spec(규격), unit, qty, price, total, note(비고)}
+  ledger: [],        // 지출내역서 관리 탭 20줄 — {date, store, item, spec, unit, qty, price, total, note}
+  saving: false,
   photos: [],        // {name, mime, dataUrl, base64, status:'ready'|'reading'|'done'|'empty'|'error', items, msg}
   listRows: [],
   shown: 0,          // 조회 표에 지금 그리고 있는 건수(3,000건대는 200건씩 늘려 그린다)
@@ -604,10 +699,12 @@ async function recognizeAll(){
             branch: it.branch || d.branch || '',
             store: it.store || d.store || '',
             item: it.item || '',
+            spec: it.spec || '',
             unit: it.unit || '개',
             qty: (it.qty === '' || it.qty == null) ? '' : it.qty,
             price: (it.price === '' || it.price == null) ? '' : it.price,
-            total: (it.total === '' || it.total == null) ? '' : it.total
+            total: (it.total === '' || it.total == null) ? '' : it.total,
+            note: it.note || ''
           });
         });
         p.status = 'done'; p.items = items.length; p.msg = items.length + '품목 · ' + (normTime(d.time || '') || '시간없음');
@@ -643,14 +740,14 @@ function addEmptyRow(silent){
   S.regRows.push({
     date: last.date || today(), time: last.time || '',
     branch: last.branch || lastBranch() || '',
-    store: last.store || '', item: '', unit: '개', qty: '', price: '', total: ''
+    store: last.store || '', item: '', spec: '', unit: '개', qty: '', price: '', total: '', note: ''
   });
   renderReg();
   if (!silent) {
     var rows = $('regBody').querySelectorAll('tr');
     var tr = rows[rows.length - 1];
     if (tr) {
-      var itemInput = tr.querySelectorAll('input')[3];   // 날짜·지점·상호 다음이 상품명
+      var itemInput = tr.querySelectorAll('input')[3];   // 날짜·지점·거래처 다음이 명칭
       (itemInput || tr.querySelector('input')).focus();
       tr.scrollIntoView({block:'nearest'});
     }
@@ -677,8 +774,9 @@ function renderReg(){
     inB.oninput = function(){ r.branch = inB.value; };
     tdB.appendChild(inB); tr.appendChild(tdB);
 
-    tr.appendChild(cellInput(r, 'store', '상호', false));
-    tr.appendChild(cellInput(r, 'item', '상품명', false));
+    tr.appendChild(cellInput(r, 'store', '거래처', false));
+    tr.appendChild(cellInput(r, 'item', '명칭', false));
+    tr.appendChild(cellInput(r, 'spec', '규격', false));
     tr.appendChild(cellInput(r, 'unit', '단위', false));
 
     function recalc(){
@@ -689,7 +787,7 @@ function renderReg(){
       }
     }
     tr.appendChild(cellInput(r, 'qty', '수량', true, recalc));
-    tr.appendChild(cellInput(r, 'price', '단가', true, recalc));
+    tr.appendChild(cellInput(r, 'price', '금액', true, recalc));
 
     var tdT = el('td', 'num');
     var inT = document.createElement('input');
@@ -699,6 +797,8 @@ function renderReg(){
     inT.onblur = function(){ inT.value = comma(r.total); };
     ref.total = inT;
     tdT.appendChild(inT); tr.appendChild(tdT);
+
+    tr.appendChild(cellInput(r, 'note', '비고', false));
 
     // 거래시간 — 영수증에 찍힌 시각. 이중등록 판정에 쓰인다.
     var tdM = el('td');
@@ -754,7 +854,7 @@ function saveAll(){
   var rows = S.regRows.map(function(r){
     return {
       date: r.date, time: r.time || '', branch: r.branch, store: r.store, item: r.item,
-      unit: r.unit, qty: r.qty, price: r.price, total: r.total
+      spec: r.spec || '', unit: r.unit, qty: r.qty, price: r.price, total: r.total, note: r.note || ''
     };
   });
 
@@ -830,10 +930,12 @@ function rowTr(r, i){
   tdI.textContent = r.item || '';
   tr.appendChild(tdI);
 
+  tr.appendChild(el('td', '', r.spec || ''));
   tr.appendChild(el('td', '', r.unit || ''));
   tr.appendChild(el('td', 'num', comma(r.qty)));
   tr.appendChild(el('td', 'num', comma(r.price)));
   tr.appendChild(el('td', 'num nowrap', comma(r.total)));
+  tr.appendChild(el('td', '', r.note || ''));
 
   var tdA = el('td', 'c-manage nowrap');
   var bE = el('button', 'btn sm', '수정');
@@ -875,7 +977,7 @@ function editRow(r){
   var tr = tb.querySelector('tr[data-idx="' + idx + '"]');
   if (!tr) return;
   tr.innerHTML = '';
-  var fields = ['date','branch','store','item','unit','qty','price','total','time'];
+  var fields = ['date','branch','store','item','spec','unit','qty','price','total','note','time'];
   var buf = {};
   fields.forEach(function(k){
     var td = el('td', (k==='qty'||k==='price'||k==='total') ? 'num' : '');
@@ -932,10 +1034,12 @@ function openAddModal(prefill){
   $('aBranch').value = prefill.branch || $('fBranch').value || lastBranch() || '';
   $('aStore').value = prefill.store || $('fStore').value || '';
   $('aItem').value = '';
+  $('aSpec').value = '';
   $('aUnit').value = '개';
   $('aQty').value = '';
   $('aPrice').value = '';
   $('aTotal').value = '';
+  $('aNote').value = '';
   $('aTime').value = '';
   updateAddTotal();
   $('addModal').className = 'modal show';
@@ -960,10 +1064,12 @@ function readAddForm(){
     branch: $('aBranch').value.trim(),
     store: $('aStore').value.trim(),
     item: $('aItem').value.trim(),
+    spec: $('aSpec').value.trim(),
     unit: $('aUnit').value.trim(),
     qty: $('aQty').value === '' ? '' : toNum($('aQty').value),
     price: toNum($('aPrice').value),
-    total: toNum($('aTotal').value)
+    total: toNum($('aTotal').value),
+    note: $('aNote').value.trim()
   };
   if (r.total === '' && r.qty !== '' && r.price !== '') r.total = Math.round(Number(r.qty) * Number(r.price));
   if (r.qty === '' && r.total !== '') r.qty = 1;
@@ -973,7 +1079,7 @@ function readAddForm(){
 
 function saveAddRow(force){
   var r = readAddForm();
-  if (!r.item && r.total === '') { toast('상품명이나 합계를 넣어 주세요.', true); $('aItem').focus(); return; }
+  if (!r.item && !r.spec && r.total === '') { toast('명칭이나 합계금액을 넣어 주세요.', true); $('aItem').focus(); return; }
   if (!r.branch) { toast('지점명을 골라 주세요.', true); $('aBranch').focus(); return; }
   var payload = {action:'save', rows:[r]};
   if (force) payload.force = true;
@@ -997,23 +1103,262 @@ function saveAddRow(force){
   }).catch(function(e){ loading(false); toast(e.message || '저장하지 못했습니다.', true); });
 }
 
+/* ---------------------------------------------------- 지출내역서 관리 (20줄) */
+/* 사용자 지출내역서(엑셀)와 같은 순서: 날짜 | 거래처 | 명칭 | 규격 | 단위 | 수량 | 금액 | 합계금액 | 비고
+   · 지점은 맨 위에서 하나만 골라 20줄 전체에 적용한다.
+   · 날짜는 한 줄에서 정하면 아래 줄이 같은 날로 따라간다(그 줄에서 직접 고친 날짜는 그대로 둔다).
+   · 수량 × 금액 = 합계금액 자동(직접 고칠 수 있다). */
+var LEDGER_MIN = 20;
+var LEDGER_KEYS = ['date','store','item','spec','unit','qty','price','total','note'];
+var LEDGER_REF = [];              // 줄마다 입력칸 참조(Enter 이동·날짜 이어받기에 쓴다)
+
+function ledgerNewRow(date){
+  return { date: date || today(), dateAuto: true, store: '', item: '', spec: '', unit: '',
+           qty: '', price: '', total: '', totalAuto: true, note: '' };
+}
+
+function ledgerReset(n, date){
+  S.ledger = [];
+  for (var i = 0; i < (n || LEDGER_MIN); i++) S.ledger.push(ledgerNewRow(date));
+  renderLedger();
+}
+
+function ledgerFilled(r){
+  return !!(r.store || r.item || r.spec || r.note || r.qty || r.price ||
+            (r.total !== '' && r.total != null));
+}
+
+function updateLedgerSum(){
+  var n = 0, sum = 0;
+  S.ledger.forEach(function(r){
+    if (!ledgerFilled(r)) return;
+    n++;
+    sum += (Number(r.total) || 0);
+  });
+  var where = $('sheetBranch').value ? ' · <b>' + esc($('sheetBranch').value) + '</b>' : ' · 지점을 고르세요';
+  $('sheetSum').innerHTML = '입력 <b>' + comma(n) + '</b>줄 · 합계 <b>' + comma(sum) + '원</b>' + where;
+  $('sheetFootSum').textContent = n ? (n + '줄 · ' + comma(sum) + '원') : '';
+}
+
+function ledgerMark(i){
+  var r = S.ledger[i], ref = LEDGER_REF[i];
+  if (!r || !ref) return;
+  var on = ledgerFilled(r);
+  if (on === ref.filled) return;
+  ref.filled = on;
+  ref.tr.className = on ? 'filled' : '';
+}
+
+/* 수량·금액을 바꾸면 합계금액을 다시 계산한다. 합계금액을 직접 고친 줄은 그대로 둔다. */
+function ledgerCalc(i){
+  var r = S.ledger[i], ref = LEDGER_REF[i];
+  if (!r || !ref || !r.totalAuto) return;
+  var p = (r.price === '' || r.price == null) ? null : Number(r.price);
+  if (p === null) { r.total = ''; }
+  else {
+    var q = (r.qty === '' || r.qty == null) ? 1 : Number(r.qty);
+    r.total = Math.round(q * p);
+  }
+  ref.total.value = (r.total === '' || r.total == null) ? '' : comma(r.total);
+}
+
+/* 날짜를 정하면 아래 줄 중 아직 날짜를 직접 고치지 않은 줄을 같은 날로 채운다. */
+function ledgerSetDate(i, val){
+  var r = S.ledger[i];
+  r.date = val;
+  r.dateAuto = false;
+  if (!val) return;
+  for (var j = i + 1; j < S.ledger.length; j++) {
+    var n = S.ledger[j];
+    if (!n.dateAuto) continue;
+    n.date = val;
+    if (LEDGER_REF[j] && LEDGER_REF[j].date) LEDGER_REF[j].date.value = val;
+  }
+}
+
+/* Enter(Shift+Enter)로 같은 열의 다음(이전) 줄로 이동 — 줄 끝에서는 5줄을 더한다. */
+function ledgerMove(i, target, dir){
+  var ref = LEDGER_REF[i], key = null;
+  if (!ref) return;
+  for (var k = 0; k < LEDGER_KEYS.length; k++) {
+    if (ref[LEDGER_KEYS[k]] === target) { key = LEDGER_KEYS[k]; break; }
+  }
+  if (!key) return;
+  var j = i + dir;
+  if (j >= S.ledger.length) ledgerAddLines(5);
+  if (j < 0) j = 0;
+  var next = LEDGER_REF[j] && LEDGER_REF[j][key];
+  if (next) { next.focus(); if (next.select) next.select(); }
+}
+
+function ledgerAddLines(n){
+  var last = S.ledger[S.ledger.length - 1];
+  var d = last ? last.date : today();
+  for (var k = 0; k < (n || 5); k++) S.ledger.push(ledgerNewRow(d));
+  renderLedger();
+}
+
+function ledgerClear(){
+  var n = 0;
+  S.ledger.forEach(function(r){ if (ledgerFilled(r)) n++; });
+  if (n && !confirm('입력한 ' + n + '줄을 모두 비울까요?')) return;
+  ledgerReset(LEDGER_MIN);
+}
+
+function renderLedger(){
+  var tb = $('sheetBody');
+  tb.innerHTML = '';
+  LEDGER_REF = [];
+  S.ledger.forEach(function(r, i){
+    var tr = document.createElement('tr');
+    var ref = { tr: tr, filled: false };
+
+    tr.appendChild(el('td', 'no', String(i + 1)));
+
+    // 날짜
+    var tdD = document.createElement('td');
+    var inD = document.createElement('input');
+    inD.type = 'date'; inD.value = r.date || '';
+    inD.oninput = function(){ ledgerSetDate(i, inD.value); ledgerMark(i); };
+    tdD.appendChild(inD); tr.appendChild(tdD); ref.date = inD;
+
+    // 거래처 · 명칭 · 규격 · 단위
+    [['store', '거래처'], ['item', '명칭'], ['spec', '규격'], ['unit', '단위']].forEach(function(p){
+      var td = document.createElement('td');
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.placeholder = p[1]; inp.value = r[p[0]] || '';
+      inp.oninput = function(){ r[p[0]] = inp.value; ledgerMark(i); updateLedgerSum(); };
+      td.appendChild(inp); tr.appendChild(td); ref[p[0]] = inp;
+    });
+
+    // 수량 · 금액
+    ['qty', 'price'].forEach(function(k){
+      var td = el('td', 'num');
+      var inp = document.createElement('input');
+      inp.className = 'num'; inp.inputMode = 'numeric';
+      inp.placeholder = (k === 'qty') ? '1' : '금액';
+      inp.value = (r[k] === '' || r[k] == null) ? '' : comma(r[k]);
+      inp.oninput = function(){ r[k] = toNum(inp.value); ledgerCalc(i); ledgerMark(i); updateLedgerSum(); };
+      inp.onblur = function(){ inp.value = (r[k] === '' || r[k] == null) ? '' : comma(r[k]); };
+      td.appendChild(inp); tr.appendChild(td); ref[k] = inp;
+    });
+
+    // 합계금액 — 자동으로 채우고, 직접 고치면 그 값을 쓴다
+    var tdT = el('td', 'num');
+    var inT = document.createElement('input');
+    inT.className = 'num'; inT.inputMode = 'numeric'; inT.placeholder = '자동';
+    inT.value = (r.total === '' || r.total == null) ? '' : comma(r.total);
+    inT.oninput = function(){ r.total = toNum(inT.value); r.totalAuto = false; ledgerMark(i); updateLedgerSum(); };
+    inT.onblur = function(){ inT.value = (r.total === '' || r.total == null) ? '' : comma(r.total); };
+    tdT.appendChild(inT); tr.appendChild(tdT); ref.total = inT;
+
+    // 비고
+    var tdN = document.createElement('td');
+    var inN = document.createElement('input');
+    inN.type = 'text'; inN.placeholder = '비고'; inN.value = r.note || '';
+    inN.oninput = function(){ r.note = inN.value; ledgerMark(i); updateLedgerSum(); };
+    tdN.appendChild(inN); tr.appendChild(tdN); ref.note = inN;
+
+    tr.onkeydown = function(ev){
+      if (ev.key !== 'Enter' || ev.isComposing) return;
+      ev.preventDefault();
+      ledgerMove(i, ev.target, ev.shiftKey ? -1 : 1);
+    };
+
+    LEDGER_REF.push(ref);
+    tb.appendChild(tr);
+    ledgerMark(i);
+  });
+  updateLedgerSum();
+}
+
+function fillSheetBranch(){
+  var sel = $('sheetBranch');
+  var saved = '';
+  try { saved = localStorage.getItem('rb_sheet_branch') || ''; } catch (e) { saved = ''; }
+  var cur = sel.value || saved || lastBranch();
+  sel.innerHTML = '<option value="">지점을 고르세요</option>';
+  S.branchList.forEach(function(b){
+    var o = document.createElement('option'); o.value = b; o.textContent = b; sel.appendChild(o);
+  });
+  if (cur && S.branchList.indexOf(cur) > -1) sel.value = cur;
+  updateLedgerSum();
+}
+
+/* 20줄 → 저장할 행으로. 거래처·명칭·규격·합계금액이 모두 빈 줄은 건너뛴다. */
+function ledgerPayload(){
+  var branch = $('sheetBranch').value || '';
+  var rows = [], skipped = 0;
+  S.ledger.forEach(function(r){
+    var noLine = !r.store && !r.item && !r.spec && (r.total === '' || r.total == null);
+    if (noLine) { if (ledgerFilled(r)) skipped++; return; }
+    rows.push({
+      date: r.date || today(),
+      time: '',
+      branch: branch,
+      store: (r.store || '').trim(),
+      item: (r.item || '').trim(),
+      spec: (r.spec || '').trim(),
+      unit: (r.unit || '').trim(),
+      qty: r.qty,
+      price: r.price,
+      total: r.total,
+      note: (r.note || '').trim()
+    });
+  });
+  return { branch: branch, rows: rows, skipped: skipped };
+}
+
+function ledgerSave(force){
+  if (S.saving) return;
+  var branch = $('sheetBranch').value;
+  if (!branch) { toast('지점을 먼저 골라 주세요.', true); $('sheetBranch').focus(); return; }
+  var pack = ledgerPayload();
+  if (!pack.rows.length) { toast('저장할 줄이 없습니다. 거래처·명칭·규격·합계금액을 적어 주세요.', true); return; }
+
+  S.saving = true;
+  loading(true, '저장 중…', branch + ' · ' + pack.rows.length + '줄');
+  var payload = { action: 'save', rows: pack.rows };
+  if (force) payload.force = true;
+  api(payload, 180000).then(function(res){
+    loading(false); S.saving = false;
+    if (res && !res.ok && res.code === 'duplicate') {
+      var m = res.error || '같은 내용이 이미 장부에 있습니다.';
+      if (!force && confirm('⛔ ' + m + '\n\n같은 내용이 장부에 있습니다. 그래도 저장할까요?')) { ledgerSave(true); return; }
+      toast('⛔ ' + m, true);
+      return;
+    }
+    if (!res || !res.ok) { toast((res && res.error) || '저장하지 못했습니다.', true); return; }
+    var usedDate = pack.rows[pack.rows.length - 1].date;
+    toast(res.saved + '줄을 ' + branch + ' 장부에 저장했습니다.' + (pack.skipped ? ' · 빈 줄 ' + pack.skipped + '줄 제외' : ''));
+    rememberBranch(branch);
+    ledgerReset(LEDGER_MIN, usedDate);
+    loadList(true, true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }).catch(function(e){
+    loading(false); S.saving = false;
+    toast(e.message || '저장하지 못했습니다.', true);
+  });
+}
+
 /* -------------------------------------------------------------- 엑셀 저장 */
-var XLSX_HEAD = ['날짜','지점명','상호','상품명','단위','수량','단가','합계'];
-var XLSX_COLS = [{wch:11},{wch:12},{wch:24},{wch:30},{wch:7},{wch:8},{wch:11},{wch:12}];
+var XLSX_HEAD = ['날짜','지점명','거래처','명칭','규격','단위','수량','금액','합계금액','비고'];
+var XLSX_COLS = [{wch:11},{wch:12},{wch:22},{wch:28},{wch:16},{wch:7},{wch:8},{wch:11},{wch:12},{wch:22}];
 
 function excelRows(rows){
   var aoa = [XLSX_HEAD.slice()];
   var sum = 0;
   rows.forEach(function(r){
     aoa.push([
-      r.date || '', r.branch || '', r.store || '', r.item || '', r.unit || '',
+      r.date || '', r.branch || '', r.store || '', r.item || '', r.spec || '', r.unit || '',
       r.qty === '' ? '' : Number(r.qty),
       r.price === '' ? '' : Number(r.price),
-      r.total === '' ? '' : Number(r.total)
+      r.total === '' ? '' : Number(r.total),
+      r.note || ''
     ]);
     if (typeof r.total === 'number') sum += r.total;
   });
-  aoa.push(['합계', '', '', '', '', '', '', sum]);
+  aoa.push(['합계', '', '', '', '', '', '', '', sum, '']);
   return { aoa: aoa, sum: sum };
 }
 
@@ -1022,7 +1367,7 @@ function makeSheet(rows, withFilter){
   var ws = XLSX.utils.aoa_to_sheet(built.aoa);
   ws['!cols'] = XLSX_COLS.map(function(c){ return {wch: c.wch}; });
   if (withFilter && built.aoa.length > 1) {
-    ws['!autofilter'] = { ref: 'A1:H' + (built.aoa.length - 1) };
+    ws['!autofilter'] = { ref: 'A1:J' + (built.aoa.length - 1) };
   }
   return ws;
 }
@@ -1070,8 +1415,10 @@ function exportExcel(){
 
 /* ------------------------------------------------------------------ 시작 */
 function switchTab(name){
+  $('tabSheet').className = 'tab' + (name === 'sheet' ? ' on' : '');
   $('tabReg').className = 'tab' + (name === 'reg' ? ' on' : '');
   $('tabList').className = 'tab' + (name === 'list' ? ' on' : '');
+  $('viewSheet').style.display = name === 'sheet' ? '' : 'none';
   $('viewReg').style.display = name === 'reg' ? '' : 'none';
   $('viewList').style.display = name === 'list' ? '' : 'none';
   if (name === 'list') loadList(true, true);
@@ -1104,10 +1451,23 @@ function init(){
     d.innerHTML = '';
     S.branchList.forEach(function(b){ var o = document.createElement('option'); o.value = b; d.appendChild(o); });
     fillBranchSelect();
+    fillSheetBranch();
   });
 
+  $('tabSheet').onclick = function(){ switchTab('sheet'); };
   $('tabReg').onclick = function(){ switchTab('reg'); };
   $('tabList').onclick = function(){ switchTab('list'); };
+
+  // 지출내역서 관리
+  $('btnSheetSave').onclick = function(){ ledgerSave(false); };
+  $('btnSheetSave2').onclick = function(){ ledgerSave(false); };
+  $('btnSheetAdd5').onclick = function(){ ledgerAddLines(5); };
+  $('btnSheetClear').onclick = ledgerClear;
+  $('sheetBranch').onchange = function(){
+    try { localStorage.setItem('rb_sheet_branch', $('sheetBranch').value); } catch (e) {}
+    rememberBranch($('sheetBranch').value);
+    updateLedgerSum();
+  };
 
   // 사진 — 고르거나 끌어다 놓기만 하면 대기(인식 안 함)
   var drop = $('drop'), fi = $('fileInput');
@@ -1168,7 +1528,7 @@ function init(){
   ['aQty','aPrice','aTotal'].forEach(function(id){
     $(id).addEventListener('input', updateAddTotal);
   });
-  ['aBranch','aStore','aItem','aUnit','aTime'].forEach(function(id){
+  ['aBranch','aStore','aItem','aSpec','aUnit','aNote','aTime'].forEach(function(id){
     $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') saveAddRow(false); });
   });
 
@@ -1186,6 +1546,7 @@ function init(){
   renderReg();
   renderThumbs();
   updatePhotoUi();
+  renderLedger();
 }
 
 document.addEventListener('DOMContentLoaded', init);
