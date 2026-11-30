@@ -4,8 +4,8 @@
   python3 test/run_backend_test.py            # 전체
   python3 test/run_backend_test.py --keep     # 시험 행을 지우지 않음(디버그)
 
-v3: 저장할 때 영수증 사진을 드라이브에 올리지 않는다(사진 바이트를 보내도 서버가 무시).
-    시험으로 넣은 행은 지워서 장부를 처음 상태(0건)로 되돌린다. 드라이브는 건드리지 않는다.
+v4: 엑셀 이관용 import · 지점 탭 자동 등록 · 저장 시 force(중복 예외 허용).
+    시험으로 넣은 행은 지워서 장부를 처음 상태로 되돌린다. 드라이브는 건드리지 않는다.
 """
 import base64, io, json, os, re, sys, time, urllib.request, urllib.error
 
@@ -83,7 +83,7 @@ def main():
     print("■ 1. 상태 확인")
     info = get({"action": "info"})
     check("info ok", info.get("ok") is True)
-    check("서버 v3 배포", info.get("version") == "v3", str(info.get("version")))
+    check("서버 v4 배포", info.get("version") == "v4", str(info.get("version")))
     check("제미나이 키 준비", info.get("gemini") == "ready", info.get("gemini"))
     check("시트 제목", info.get("sheetTitle") == "제이비지_영수증_장부_DB", info.get("sheetTitle"))
     check("사진 폴더 정보 없음(사진 저장 안 함)", "folderId" not in info and "folderName" not in info,
