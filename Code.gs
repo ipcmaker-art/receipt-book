@@ -13,6 +13,8 @@
  *    list         {from,to,branch,store,item}  조회
  *    update       {row, fields}       한 행 수정
  *    delete       {rows:[n,...]}      행 삭제(사진 없음 — 드라이브 손대지 않음)
+ *    import       {rows, clear}       엑셀 이관용 대량 적재(중복 검사 없음) · clear:true 면 기존 행을 모두 비우고 적재
+ *    syncbranches {names}             지점 탭에 지점명을 합쳐 가나다순으로 정리
  *  GET  ?action=info|branches|list...  (같은 동작, 읽기 전용 확인용)
  * ========================================================================== */
 
@@ -42,7 +44,7 @@ var COL = {
   date: 1, branch: 2, store: 3, item: 4, unit: 5, qty: 6, price: 7, total: 8,
   time: 9, createdAt: 10, photoId: 11, photoUrl: 12, batchId: 13, rowId: 14
 };
-var VERSION = 'v3';
+var VERSION = 'v4';
 
 /* ---------------------------------------------------------------- 진입점 */
 
@@ -97,6 +99,8 @@ function api_(body) {
   if (action === 'list' || action === 'search') return listRows_(body);
   if (action === 'update') return updateRow_(body);
   if (action === 'delete') return deleteRows_(body);
+  if (action === 'import' || action === 'importrows') return importRows_(body);
+  if (action === 'syncbranches') return { ok: true, branch: ensureBranches_(body.names || []) };
   return { ok: false, code: 'bad-request', error: '알 수 없는 action: ' + action };
 }
 
@@ -211,14 +215,54 @@ function branches_() {
     seen[n] = 1;
     out.push(n);
   }
-  CONFIG.DEFAULT_BRANCHES.forEach(add);
   try {
     var bs = setup_().ss.getSheetByName(CONFIG.TAB_BRANCHES);
     if (bs && bs.getLastRow() > 1) {
       bs.getRange(2, 1, bs.getLastRow() - 1, 1).getValues().forEach(function (r) { add(r[0]); });
     }
   } catch (e) {}
+  // 지점 탭이 비어 있으면 기본 목록
+  if (!out.length) CONFIG.DEFAULT_BRANCHES.forEach(add);
+  out.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
   return out;
+}
+
+/**
+ * 지점 탭을 주어진 이름 + 기본 지점으로 합쳐 가나다순으로 다시 쓴다.
+ * (엑셀 이관·새 지점 등록 때 지점 드롭다운이 자동으로 늘어나게 한다)
+ */
+function ensureBranches_(names) {
+  try {
+    var st = setup_();
+    var bs = st.ss.getSheetByName(CONFIG.TAB_BRANCHES);
+    if (!bs) {
+      bs = st.ss.insertSheet(CONFIG.TAB_BRANCHES);
+      bs.getRange(1, 1).setValue('지점명').setFontWeight('bold').setBackground('#eef2f7');
+      bs.setFrozenRows(1);
+    }
+    var existing = [];
+    if (bs.getLastRow() > 1) {
+      existing = bs.getRange(2, 1, bs.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0] || '').trim(); });
+    }
+    var all = [], seen = {};
+    function add(n) {
+      n = String(n || '').trim();
+      if (!n || seen[n]) return;
+      seen[n] = 1;
+      all.push(n);
+    }
+    existing.forEach(add);
+    CONFIG.DEFAULT_BRANCHES.forEach(add);
+    (names || []).forEach(add);
+    all.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    var before = existing.filter(function (n) { return n; });
+    if (before.join('|') === all.join('|')) return { total: all.length, added: 0, url: st.ss.getUrl() };
+    if (bs.getLastRow() > 1) bs.getRange(2, 1, bs.getLastRow() - 1, 1).clearContent();
+    bs.getRange(2, 1, all.length, 1).setValues(all.map(function (n) { return [n]; }));
+    return { total: all.length, added: all.length - before.length, url: st.ss.getUrl() };
+  } catch (e) {
+    return { total: 0, added: 0, error: msg_(e) };
+  }
 }
 
 /* ------------------------------------------------------------ 행 읽기/쓰기 */
@@ -372,6 +416,7 @@ function saveRows_(body) {
     sh.getRange(start, COL.date, rows.length, 1).setNumberFormat('@');
     sh.getRange(start, COL.time, rows.length, 1).setNumberFormat('@');
     sh.getRange(start, COL.qty, rows.length, 3).setNumberFormat('#,##0');
+    ensureBranches_(prepared.map(function (r) { return r.branch; }));
   } finally {
     lock.releaseLock();
   }
@@ -382,6 +427,84 @@ function saveRows_(body) {
     batchId: batchId,
     firstRow: Math.max(sh.getLastRow() - rows.length + 1, 2)
   };
+}
+
+/**
+ * 엑셀 이관용 대량 적재. 중복 검사를 하지 않고 받은 순서 그대로 적는다.
+ *  - clear:true 면 기존 데이터 행을 모두 비우고 새로 적는다(머리글은 남긴다).
+ *  - 지점 탭에는 들어온 지점명을 모두 등록한다.
+ */
+function importRows_(body) {
+  var input = body.rows || [];
+  if (!input.length) return { ok: false, code: 'empty', error: '가져올 행이 없습니다.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  try {
+    var st = setup_();
+    var sh = st.sheet;
+    var cleared = 0;
+    if (body.clear) {
+      var last = sh.getLastRow();
+      if (last > 1) {
+        sh.getRange(2, 1, last - 1, HEADERS.length).clearContent();
+        cleared = last - 1;
+      }
+    }
+
+    var batchId = 'I' + Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyyMMddHHmmss') +
+      '-' + Math.floor(Math.random() * 900 + 100);
+    var stamp = nowStamp_();
+    var sum = 0;
+    var branches = [];
+    var values = input.map(function (r, idx) {
+      var qty = num_(r.qty);
+      var price = num_(r.price);
+      var total = num_(r.total);
+      if (total === '' && qty !== '' && price !== '') total = Math.round(qty * price);
+      if (price === '' && total !== '') price = total;
+      if (qty === '') qty = 1;
+      if (typeof total === 'number') sum += total;
+      var branch = String(r.branch || '').trim();
+      if (branch && branches.indexOf(branch) === -1) branches.push(branch);
+      return [
+        cellDate_(r.date) || today_(),
+        branch,
+        String(r.store || '').trim(),
+        String(r.item || '').trim(),
+        String(r.unit || '').trim(),
+        qty, price, total,
+        normTime_(r.time),
+        stamp,
+        '', '',
+        batchId,
+        'I' + idx + '-' + Math.floor(Math.random() * 9000 + 1000)
+      ];
+    });
+
+    var start = Math.max(sh.getLastRow() + 1, 2);
+    for (var i = 0; i < values.length; i += 1000) {
+      var part = values.slice(i, i + 1000);
+      sh.getRange(start + i, 1, part.length, HEADERS.length).setValues(part);
+    }
+    var n = values.length;
+    sh.getRange(start, COL.date, n, 1).setNumberFormat('@');
+    sh.getRange(start, COL.time, n, 1).setNumberFormat('@');
+    sh.getRange(start, COL.qty, n, 3).setNumberFormat('#,##0');
+
+    var br = ensureBranches_(branches);
+    return {
+      ok: true,
+      saved: n,
+      cleared: cleared,
+      total: sum,
+      rows: sh.getLastRow() - 1,
+      branches: br,
+      batchId: batchId
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** 중복 판정 결과를 사용자에게 보여 줄 모양으로 만든다. */
