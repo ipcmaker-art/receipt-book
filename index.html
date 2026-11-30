@@ -1268,8 +1268,8 @@ function ledgerAddLines(n){
   var last = S.ledger[S.ledger.length - 1];
   var d = last ? last.date : today();
   var b = last ? (last.branch != null ? last.branch : ledgerTopBranch()) : ledgerTopBranch();
-  var auto = last ? last.branchAuto : true;
-  for (var k = 0; k < (n || 5); k++) S.ledger.push(ledgerNewRow(d, b, auto));
+  // 새 줄은 마지막 줄의 지점을 이어받되, 날짜처럼 '자동'으로 두어 위 기본 지점을 바꾸면 따라가게 한다.
+  for (var k = 0; k < (n || 5); k++) S.ledger.push(ledgerNewRow(d, b, true));
   renderLedger();
 }
 
