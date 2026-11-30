@@ -9,12 +9,15 @@
  *    info                     준비 상태(시트·폴더·키) 확인
  *    branches                 지점 목록
  *    readreceipt  {base64,mimeType}   영수증 사진 → 품목 8칸 + 거래시간 추출(제미나이)
- *    save         {rows}              품목 행들만 시트에 저장(사진은 보내지 않는다). 같은 날짜·시간·상호 중복이면 차단
+ *    save         {rows}              품목 행들만 시트에 저장(사진은 보내지 않는다). 같은 날짜·시간·거래처 중복이면 차단
  *    list         {from,to,branch,store,item}  조회
  *    update       {row, fields}       한 행 수정
  *    delete       {rows:[n,...]}      행 삭제(사진 없음 — 드라이브 손대지 않음)
  *    import       {rows, clear}       엑셀 이관용 대량 적재(중복 검사 없음) · clear:true 면 기존 행을 모두 비우고 적재
  *    syncbranches {names}             지점 탭에 지점명을 합쳐 가나다순으로 정리
+ *
+ *  ※ v5 장부 열(10칸): 날짜 | 지점명 | 거래처 | 명칭 | 규격 | 단위 | 수량 | 금액 | 합계금액 | 비고
+ *     뒤에 영수증시간·등록일시·영수증사진ID·영수증사진URL·묶음ID·행ID 보조 열을 붙인다.
  *  GET  ?action=info|branches|list...  (같은 동작, 읽기 전용 확인용)
  * ========================================================================== */
 
@@ -33,18 +36,18 @@ var CONFIG = {
   SITE_URL: 'https://ipcmaker-art.github.io/receipt-book/'
 };
 
-/** 시트 열 순서 — 앞 8칸이 장부 그 자체(요청 순서 그대로). 뒤는 보조 열(거래시간·관리용).
- *  앞 8칸 순서는 절대 바꾸지 않는다. 영수증시간은 9번째 보조 열.
+/** 시트 열 순서 — 앞 10칸이 장부 그 자체(사용자 지출내역서 순서 그대로). 뒤는 보조 열(거래시간·관리용).
+ *  앞 10칸 순서는 절대 바꾸지 않는다.
  *  영수증사진ID·영수증사진URL 은 옛 장부와 열 자리를 맞추려고 남겨 두기만 하고 항상 빈 값이다(사진 저장 안 함). */
 var HEADERS = [
-  '날짜', '지점명', '상호', '상품명', '단위', '수량', '단가', '합계',
+  '날짜', '지점명', '거래처', '명칭', '규격', '단위', '수량', '금액', '합계금액', '비고',
   '영수증시간', '등록일시', '영수증사진ID', '영수증사진URL', '묶음ID', '행ID'
 ];
 var COL = {
-  date: 1, branch: 2, store: 3, item: 4, unit: 5, qty: 6, price: 7, total: 8,
-  time: 9, createdAt: 10, photoId: 11, photoUrl: 12, batchId: 13, rowId: 14
+  date: 1, branch: 2, store: 3, item: 4, spec: 5, unit: 6, qty: 7, price: 8, total: 9, note: 10,
+  time: 11, createdAt: 12, photoId: 13, photoUrl: 14, batchId: 15, rowId: 16
 };
-var VERSION = 'v4';
+var VERSION = 'v5';
 
 /* ---------------------------------------------------------------- 진입점 */
 
@@ -148,10 +151,12 @@ function setup_() {
     sh.setColumnWidth(COL.branch, 88);
     sh.setColumnWidth(COL.store, 170);
     sh.setColumnWidth(COL.item, 190);
+    sh.setColumnWidth(COL.spec, 120);
     sh.setColumnWidth(COL.unit, 56);
     sh.setColumnWidth(COL.qty, 62);
     sh.setColumnWidth(COL.price, 92);
     sh.setColumnWidth(COL.total, 100);
+    sh.setColumnWidth(COL.note, 170);
     sh.setColumnWidth(COL.time, 92);
     p.setProperty('FORMATTED2', '1');
   }
@@ -174,18 +179,21 @@ function setup_() {
 
 function sheet_() { return setup_().sheet; }
 
-/** 머리글을 현재 HEADERS 에 맞춘다. 영수증시간 열이 없던 장부면 9번째에 열을 하나 끼워 넣는다. */
+/** 머리글을 현재 HEADERS(v5 · 10칸 + 보조 6칸)에 맞춘다.
+ *  v4 이하 장부는 앞 8칸 구성이 달라 머리글만 바꿔서는 자료가 어긋난다 → 머리글을 새 순서로 바꾸고
+ *  자료는 import(clear:true)로 원본 엑셀에서 다시 적는다. */
 function migrateColumns_(sh) {
   var last = sh.getLastColumn();
   var head = last ? sh.getRange(1, 1, 1, last).getValues()[0].map(function (v) { return String(v == null ? '' : v).trim(); }) : [];
   if (head.join('|') === HEADERS.join('|')) return false;
-  if (head.indexOf('영수증시간') === -1 && head.length >= 9 && sh.getLastRow() > 1) {
+  // 아주 옛 장부(8칸)면 9번째에 영수증시간 열을 끼워 넣는다
+  if (head.indexOf('영수증시간') === -1 && head.length >= 8 && head[7] === '합계' && sh.getLastRow() > 1) {
     sh.insertColumnAfter(8);
   }
-  if (head.length < HEADERS.length || head.indexOf('영수증시간') === -1) {
-    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
-    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#eef2f7').setFontColor('#1c2431');
-  }
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#eef2f7').setFontColor('#1c2431');
+  var wide = { 1: 96, 2: 88, 3: 170, 4: 190, 5: 120, 6: 56, 7: 62, 8: 92, 9: 100, 10: 170, 11: 92 };
+  Object.keys(wide).forEach(function (c) { sh.setColumnWidth(Number(c), wide[c]); });
   return true;
 }
 
@@ -293,17 +301,19 @@ function readRows_(sh) {
     var item = String(v[COL.item - 1] || '').trim();
     var store = String(v[COL.store - 1] || '').trim();
     var date = cellDate_(v[COL.date - 1]);
-    if (!item && !store && !date) continue;   // 빈 줄
+    if (!item && !store && !date && !String(v[COL.spec - 1] || '').trim()) continue;   // 빈 줄
     rows.push({
       row: i + 2,
       date: date,
       branch: String(v[COL.branch - 1] || '').trim(),
       store: store,
       item: item,
+      spec: String(v[COL.spec - 1] || '').trim(),
       unit: String(v[COL.unit - 1] || '').trim(),
       qty: num_(v[COL.qty - 1]),
       price: num_(v[COL.price - 1]),
       total: num_(v[COL.total - 1]),
+      note: String(v[COL.note - 1] || '').trim(),
       time: normTime_(v[COL.time - 1]),
       createdAt: String(v[COL.createdAt - 1] || ''),
       photoId: String(v[COL.photoId - 1] || ''),
@@ -329,7 +339,7 @@ function listRows_(body) {
     if (to && (!r.date || r.date > to)) return false;
     if (branch && r.branch !== branch) return false;
     if (store && r.store.indexOf(store) === -1) return false;
-    if (item && (r.item.indexOf(item) === -1 && r.store.indexOf(item) === -1)) return false;
+    if (item && (r.item.indexOf(item) === -1 && r.spec.indexOf(item) === -1 && r.store.indexOf(item) === -1)) return false;
     return true;
   });
   rows.sort(function (a, b) {
@@ -364,10 +374,12 @@ function saveRows_(body) {
       branch: String(r.branch || '').trim(),
       store: String(r.store || '').trim(),
       item: String(r.item || '').trim(),
+      spec: String(r.spec != null ? r.spec : (r['규격'] != null ? r['규격'] : '')).trim(),
       unit: String(r.unit || '').trim(),
       qty: qty,
       price: price,
       total: total,
+      note: String(r.note != null ? r.note : (r['비고'] != null ? r['비고'] : '')).trim(),
       time: normTime_(r.time != null ? r.time : (r.receiptTime != null ? r.receiptTime : (r['영수증시간'] != null ? r['영수증시간'] : r['시간'])))
     };
   });
@@ -393,10 +405,12 @@ function saveRows_(body) {
       r.branch,
       r.store,
       r.item,
+      r.spec,
       r.unit,
       r.qty,
       r.price,
       r.total,
+      r.note,
       r.time,
       stamp,
       '',            // 영수증사진ID — 사진을 저장하지 않는다
@@ -474,8 +488,10 @@ function importRows_(body) {
         branch,
         String(r.store || '').trim(),
         String(r.item || '').trim(),
+        String(r.spec != null ? r.spec : '').trim(),
         String(r.unit || '').trim(),
         qty, price, total,
+        String(r.note != null ? r.note : '').trim(),
         normTime_(r.time),
         stamp,
         '', '',
@@ -611,8 +627,8 @@ function updateRow_(body) {
     var sh = sheet_();
     if (row > sh.getLastRow()) return { ok: false, code: 'bad-row', error: '그 행이 없습니다(이미 지워졌을 수 있습니다).' };
     var map = {
-      date: COL.date, branch: COL.branch, store: COL.store, item: COL.item,
-      unit: COL.unit, qty: COL.qty, price: COL.price, total: COL.total, time: COL.time
+      date: COL.date, branch: COL.branch, store: COL.store, item: COL.item, spec: COL.spec,
+      unit: COL.unit, qty: COL.qty, price: COL.price, total: COL.total, note: COL.note, time: COL.time
     };
     Object.keys(map).forEach(function (k) {
       if (!(k in f)) return;
@@ -635,10 +651,12 @@ function updateRow_(body) {
         branch: String(values[COL.branch - 1] || ''),
         store: String(values[COL.store - 1] || ''),
         item: String(values[COL.item - 1] || ''),
+        spec: String(values[COL.spec - 1] || ''),
         unit: String(values[COL.unit - 1] || ''),
         qty: num_(values[COL.qty - 1]),
         price: num_(values[COL.price - 1]),
         total: num_(values[COL.total - 1]),
+        note: String(values[COL.note - 1] || ''),
         time: normTime_(values[COL.time - 1]),
         photoId: String(values[COL.photoId - 1] || ''),
         photoUrl: String(values[COL.photoUrl - 1] || ''),
@@ -698,14 +716,16 @@ function readReceipt_(body) {
     '사진 한 장에 영수증이 여러 장이면 장마다 각자의 거래 시간을 따로 읽으세요.',
     '지점명(branch)은 영수증 상호에 아래 지점 이름이 보이면 그 이름 그대로, 아니면 빈 문자열로 두세요.',
     '지점 목록: ' + branchList,
-    '상호(store)는 가게 이름입니다. 품명(item)은 영수증에 적힌 이름 그대로.',
+    '거래처(store)는 가게 이름입니다. 명칭(item)은 품명 — 영수증에 적힌 이름 그대로.',
+    '규격(spec)은 품명 옆·아래에 적힌 규격·사이즈·차수·모델명이 있으면 그대로, 없으면 빈 문자열로 두세요.',
     '단위(unit)는 영수증 표기(개·장·포·봉·박스·통·kg 등)를 쓰고, 없으면 "개"로 하세요.',
-    '수량(qty)은 숫자만, 단가(price)는 1개 가격, 합계(total)는 그 줄의 금액(부가세 포함) 숫자만 쓰세요.',
-    '수량·단가가 없고 총액만 있으면 qty 1, price 는 총액과 같게 하세요.',
+    '수량(qty)은 숫자만, 금액(price)은 1개 가격, 합계금액(total)은 그 줄의 금액(부가세 포함) 숫자만 쓰세요.',
+    '수량·금액이 없고 총액만 있으면 qty 1, price 는 총액과 같게 하세요.',
+    '비고(note)는 영수증에 따로 적힌 메모가 있을 때만 쓰고, 없으면 빈 문자열로 두세요.',
     '합계·부가세·받은금액·거스름돈 줄은 품목이 아닙니다.',
     '읽을 수 없는 품목은 넣지 마세요. 품목이 하나도 없으면 items 를 빈 배열로 두세요.',
     '아래 JSON 형식으로만 답하세요. 설명·인사·코드블록 금지.',
-    '한 장: {"date":"YYYY-MM-DD","time":"HH:MM:SS","branch":"","store":"","items":[{"item":"품명","unit":"개","qty":1,"price":1000,"total":1000}]}',
+    '한 장: {"date":"YYYY-MM-DD","time":"HH:MM:SS","branch":"","store":"","items":[{"item":"명칭","spec":"규격","unit":"개","qty":1,"price":1000,"total":1000,"note":""}]}',
     '여러 장: [{"date":"YYYY-MM-DD","time":"14:32:00","branch":"중방점","store":"","items":[...]},{"date":"YYYY-MM-DD","time":"15:10:00","branch":"칠곡점","store":"","items":[...]}]'
   ].join('\n');
 
@@ -835,14 +855,18 @@ function parseReceipt_(text) {
       if (total === '' && qty !== '' && price !== '') total = Math.round(qty * price);
       if (price === '' && total !== '') price = (qty !== '' && qty > 1) ? Math.round(total / qty) : total;
       if (qty === '') qty = 1;
-      var name = String(it.item || it['품명'] || it['상품명'] || '').trim();
-      if (!name && total === '') return;
+      var name = String(it.item || it['명칭'] || it['품명'] || it['상품명'] || '').trim();
+      var spec = String(it.spec != null ? it.spec : (it['규격'] != null ? it['규격'] : '')).trim();
+      var note = String(it.note != null ? it.note : (it['비고'] != null ? it['비고'] : '')).trim();
+      if (!name && !spec && total === '') return;
       items.push({
-        item: name || '결제금액',
+        item: name,
+        spec: spec,
         unit: normUnit_(it.unit != null ? it.unit : it['단위']),
         qty: qty,
         price: price,
         total: total,
+        note: note,
         date: bDate,
         time: bTime,
         branch: bBranch,
