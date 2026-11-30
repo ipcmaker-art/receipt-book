@@ -327,7 +327,7 @@
       <div class="sheet-hint">
         · 날짜는 한 번 정하면 아래 줄도 같은 날로 따라갑니다(그 줄의 날짜를 직접 고치면 거기서부터 새 날짜).<br>
         · 수량 × 금액 = 합계금액이 자동 계산됩니다(직접 고칠 수 있습니다).<br>
-        · 거래처 · 명칭 · 규격 · 합계금액이 모두 빈 줄은 저장하지 않습니다. 줄 끝에서 Enter를 누르면 아래 줄로 넘어갑니다.
+        · 거래처 · 명칭 · 규격 · 합계금액이 모두 빈 줄은 저장하지 않습니다. Enter를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 첫 칸으로 넘어갑니다.
       </div>
       <div class="foot-actions">
         <button class="btn green" id="btnSheetSave2">💾 선택된 지점으로 저장</button>
@@ -1103,12 +1103,13 @@ function saveAddRow(force){
   }).catch(function(e){ loading(false); toast(e.message || '저장하지 못했습니다.', true); });
 }
 
-/* ---------------------------------------------------- 지출내역서 관리 (20줄) */
+/* ---------------------------------------------------- 지출내역서 관리 (기본 12줄) */
 /* 사용자 지출내역서(엑셀)와 같은 순서: 날짜 | 거래처 | 명칭 | 규격 | 단위 | 수량 | 금액 | 합계금액 | 비고
-   · 지점은 맨 위에서 하나만 골라 20줄 전체에 적용한다.
+   · 지점은 맨 위에서 하나만 골라 줄 전체에 적용한다.
    · 날짜는 한 줄에서 정하면 아래 줄이 같은 날로 따라간다(그 줄에서 직접 고친 날짜는 그대로 둔다).
-   · 수량 × 금액 = 합계금액 자동(직접 고칠 수 있다). */
-var LEDGER_MIN = 20;
+   · 수량 × 금액 = 합계금액 자동(직접 고칠 수 있다).
+   · Enter 를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 첫 칸으로 넘어간다. */
+var LEDGER_MIN = 12;
 var LEDGER_KEYS = ['date','store','item','spec','unit','qty','price','total','note'];
 var LEDGER_REF = [];              // 줄마다 입력칸 참조(Enter 이동·날짜 이어받기에 쓴다)
 
@@ -1176,18 +1177,20 @@ function ledgerSetDate(i, val){
   }
 }
 
-/* Enter(Shift+Enter)로 같은 열의 다음(이전) 줄로 이동 — 줄 끝에서는 5줄을 더한다. */
-function ledgerMove(i, target, dir){
-  var ref = LEDGER_REF[i], key = null;
+/* Enter(Shift+Enter)로 같은 줄의 다음(이전) 칸 → 줄 끝이면 다음 줄 첫 칸으로 — 마지막 줄이면 한 줄 더한다. */
+function ledgerMove(i, target, step){
+  var ref = LEDGER_REF[i], k = -1;
   if (!ref) return;
-  for (var k = 0; k < LEDGER_KEYS.length; k++) {
-    if (ref[LEDGER_KEYS[k]] === target) { key = LEDGER_KEYS[k]; break; }
+  for (var n = 0; n < LEDGER_KEYS.length; n++) {
+    if (ref[LEDGER_KEYS[n]] === target) { k = n; break; }
   }
-  if (!key) return;
-  var j = i + dir;
-  if (j >= S.ledger.length) ledgerAddLines(5);
-  if (j < 0) j = 0;
-  var next = LEDGER_REF[j] && LEDGER_REF[j][key];
+  if (k < 0) return;
+  var ni = i, nk = k + step;
+  if (nk >= LEDGER_KEYS.length) { ni = i + 1; nk = 0; }
+  else if (nk < 0) { ni = i - 1; nk = LEDGER_KEYS.length - 1; }
+  if (ni >= S.ledger.length) ledgerAddLines(1);   // 마지막 줄 끝 → 한 줄 더
+  if (ni < 0 || ni >= S.ledger.length) return;
+  var next = LEDGER_REF[ni] && LEDGER_REF[ni][LEDGER_KEYS[nk]];
   if (next) { next.focus(); if (next.select) next.select(); }
 }
 
@@ -1264,7 +1267,6 @@ function renderLedger(){
       ev.preventDefault();
       ledgerMove(i, ev.target, ev.shiftKey ? -1 : 1);
     };
-
     LEDGER_REF.push(ref);
     tb.appendChild(tr);
     ledgerMark(i);
@@ -1499,6 +1501,26 @@ function init(){
   // 등록 표
   $('btnAddRow').onclick = function(){ addEmptyRow(); };
   $('btnAddRow2').onclick = function(){ addEmptyRow(); };
+  // 등록 표 — Enter를 누르면 오른쪽 칸으로, 줄 끝(거래시간)에서는 다음 줄 첫 칸으로 (마지막 줄이면 한 줄 더)
+  $('regBody').addEventListener('keydown', function(ev){
+    if (ev.key !== 'Enter' || ev.isComposing) return;
+    ev.preventDefault();
+    var list = $('regBody').querySelectorAll('input');
+    var idx = -1;
+    for (var n = 0; n < list.length; n++) { if (list[n] === ev.target) { idx = n; break; } }
+    if (idx < 0) return;
+    var next = list[idx + (ev.shiftKey ? -1 : 1)];
+    if (!next) {
+      if (!ev.shiftKey) {
+        addEmptyRow(true);
+        var trs = $('regBody').querySelectorAll('tr');
+        var first = trs.length ? trs[trs.length - 1].querySelector('input') : null;
+        if (first) first.focus();
+      }
+      return;
+    }
+    next.focus(); if (next.select) next.select();
+  });
   $('btnSave').onclick = saveAll;
   $('btnGoList').onclick = function(){ switchTab('list'); };
 
