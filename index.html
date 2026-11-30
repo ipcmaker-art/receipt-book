@@ -199,6 +199,8 @@
   @media (min-width:900px){
     .pc-only{display:inline-flex}
     .mobile-only{display:none}
+    /* PC에서는 하단 버튼이 표·버튼을 가리지 않도록 고정을 풀린다 */
+    .foot-actions{position:static;background:transparent;padding-top:16px}
   }
   @media (min-width:1100px){
     body{font-size:15px}
@@ -273,7 +275,9 @@
     </div>
 
     <div class="card">
-      <h2>인식 결과 <span class="hint">표에서 그대로 고치고, 줄을 더하거나 지울 수 있습니다 · 거래시간은 맨 오른쪽</span></h2>
+      <h2>인식 결과 <span class="hint">표에서 그대로 고치고, 줄을 더하거나 지울 수 있습니다 · 거래시간은 맨 오른쪽</span>
+        <button class="btn sm" id="btnAddRow2" style="margin-left:auto">➕ 직접 입력</button>
+      </h2>
       <div class="tbl-wrap">
         <table id="regTable">
           <thead>
@@ -1134,6 +1138,7 @@ function init(){
 
   // 등록 표
   $('btnAddRow').onclick = function(){ addEmptyRow(); };
+  $('btnAddRow2').onclick = function(){ addEmptyRow(); };
   $('btnSave').onclick = saveAll;
   $('btnGoList').onclick = function(){ switchTab('list'); };
 
