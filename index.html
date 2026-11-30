@@ -170,7 +170,7 @@
   .sheet-hint{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.65}
   /* 엑셀 시트처럼 보이도록 칸마다 격자 테두리를 준다(안내문구 없이 빈 칸) */
   #viewSheet .tbl-wrap{border:1px solid #c3cedb;border-radius:6px;background:#fff}
-  table.sheet-table{min-width:1010px;table-layout:fixed;border-collapse:collapse}
+  table.sheet-table{min-width:1142px;table-layout:fixed;border-collapse:collapse}
   table.sheet-table th{
     padding:9px 6px;font-size:12px;font-weight:700;color:#3d4a5c;text-align:center;
     background:#eef2f7;border:1px solid #c3cedb;letter-spacing:-.2px;
@@ -185,15 +185,22 @@
   table.sheet-table td input:focus{background:#fff;outline:none;box-shadow:inset 0 0 0 2px #2563eb}
   table.sheet-table td input.num{text-align:right;font-variant-numeric:tabular-nums}
   table.sheet-table td input[type=date]{padding:0 5px;font-size:13px}
+  /* 지점명 — 칸을 꽉 채우는 셀렉트(화살표만 남기고 테두리 없이) */
+  table.sheet-table td select{
+    width:100%;height:34px;padding:0 2px 0 7px;border:0;border-radius:0;font-size:13px;
+    background:transparent;min-width:0;color:inherit;cursor:pointer;
+  }
+  table.sheet-table td select:hover{background:#f5f9fd}
+  table.sheet-table td select:focus{background:#fff;outline:none;box-shadow:inset 0 0 0 2px #2563eb}
   table.sheet-table td.no{
     text-align:center;color:#8a96a6;font-size:12.5px;font-weight:700;
     font-variant-numeric:tabular-nums;background:#eef2f7;
   }
   table.sheet-table tbody tr.filled td{background:#f7fdfa}
   table.sheet-table tbody tr.filled td.no{color:#0a7a5c;background:var(--emerald-soft)}
-  .c-no{width:40px}.c-sdate{width:146px}.c-sstore{width:152px}.c-sitem{width:auto}
-  .c-sspec{width:158px}.c-sunit{width:66px}.c-sqty{width:70px}.c-sprice{width:100px}
-  .c-stotal{width:118px}.c-snote{width:148px}
+  .c-no{width:40px}.c-sbranch{width:134px}.c-sdate{width:140px}.c-sstore{width:148px}.c-sitem{width:auto}
+  .c-sspec{width:150px}.c-sunit{width:62px}.c-sqty{width:66px}.c-sprice{width:96px}
+  .c-stotal{width:112px}.c-snote{width:140px}
 
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
@@ -237,9 +244,10 @@
     #sheetBranch{min-width:0;flex:1 1 150px}
     .sheet-ctrl .btn{flex:0 1 auto}
     .sheet-ctrl #btnSheetSave{flex:1 1 100%;justify-content:center}
-    table.sheet-table{min-width:940px}
+    table.sheet-table{min-width:1072px}
     table.sheet-table td input{height:38px;padding:0 7px}
-    .c-sdate{width:134px}
+    table.sheet-table td select{height:38px;font-size:13px}
+    .c-sdate{width:134px}.c-sbranch{width:124px}
   }
 
   /* ---------- PC 넓은 화면 ---------- */
@@ -303,11 +311,11 @@
   <!-- ================= 지출내역서 관리 탭 ================= -->
   <section id="viewSheet">
     <div class="card">
-      <h2>지출내역서 입력 <span class="hint">줄마다 적고 <b>💾 선택된 지점으로 저장</b>을 누르면 그 지점 장부로 들어갑니다 · 빈 줄은 건너뜁니다</span></h2>
+      <h2>지출내역서 입력 <span class="hint">줄마다 <b>지점명</b>을 고르고 <b>💾 한 번에 저장하기</b>를 누르면 각 줄이 그 줄의 지점 장부로 들어갑니다 · 빈 줄은 건너뜁니다</span></h2>
       <div class="row sheet-ctrl">
-        <label class="ctrl-lbl" for="sheetBranch">선택 지점</label>
+        <label class="ctrl-lbl" for="sheetBranch">기본 지점</label>
         <select id="sheetBranch"><option value="">지점을 고르세요</option></select>
-        <button class="btn green" id="btnSheetSave">💾 선택된 지점으로 저장</button>
+        <button class="btn green" id="btnSheetSave">💾 한 번에 저장하기</button>
         <span class="spacer"></span>
         <button class="btn sm" id="btnSheetAdd5">+ 5줄 더</button>
         <button class="btn sm ghost" id="btnSheetClear">입력 비우기</button>
@@ -321,6 +329,7 @@
           <thead>
             <tr>
               <th class="c-no" scope="col">#</th>
+              <th class="c-sbranch" scope="col">지점명</th>
               <th class="c-sdate" scope="col">날짜</th>
               <th class="c-sstore" scope="col">거래처</th>
               <th class="c-sitem" scope="col">명칭</th>
@@ -336,12 +345,13 @@
         </table>
       </div>
       <div class="sheet-hint">
+        · 지점명은 줄마다 고를 수 있습니다. 위 <b>기본 지점</b>을 바꾸면 아직 직접 고치지 않은 줄이 함께 바뀌고, 한 줄에서 지점을 바꾸면 그 아래 아직 직접 안 고친 줄도 따라갑니다.<br>
         · 날짜는 한 번 정하면 아래 줄도 같은 날로 따라갑니다(그 줄의 날짜를 직접 고치면 거기서부터 새 날짜).<br>
         · 수량 × 금액 = 합계금액이 자동 계산됩니다(직접 고칠 수 있습니다).<br>
-        · 거래처 · 명칭 · 규격 · 합계금액이 모두 빈 줄은 저장하지 않습니다. Enter를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 첫 칸으로 넘어갑니다.
+        · 거래처 · 명칭 · 규격 · 합계금액이 모두 빈 줄은 저장하지 않습니다. Enter를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 <b>지점명</b>으로 넘어갑니다.
       </div>
       <div class="foot-actions">
-        <button class="btn green" id="btnSheetSave2">💾 선택된 지점으로 저장</button>
+        <button class="btn green" id="btnSheetSave2">💾 한 번에 저장하기</button>
         <span class="hint" id="sheetFootSum"></span>
       </div>
     </div>
@@ -517,7 +527,7 @@ var API = 'https://script.google.com/macros/s/AKfycbxVxHMSTplD47d9Xu9rLmB3Mfks5Z
 var S = {
   branchList: [],
   regRows: [],       // {date, time, branch, store(거래처), item(명칭), spec(규격), unit, qty, price, total, note(비고)}
-  ledger: [],        // 지출내역서 관리 탭 20줄 — {date, store, item, spec, unit, qty, price, total, note}
+  ledger: [],        // 지출내역서 관리 탭 12줄 — {branch, date, store, item, spec, unit, qty, price, total, note}
   saving: false,
   photos: [],        // {name, mime, dataUrl, base64, status:'ready'|'reading'|'done'|'empty'|'error', items, msg}
   listRows: [],
@@ -1115,17 +1125,22 @@ function saveAddRow(force){
 }
 
 /* ---------------------------------------------------- 지출내역서 관리 (기본 12줄) */
-/* 사용자 지출내역서(엑셀)와 같은 순서: 날짜 | 거래처 | 명칭 | 규격 | 단위 | 수량 | 금액 | 합계금액 | 비고
-   · 지점은 맨 위에서 하나만 골라 줄 전체에 적용한다.
+/* 사용자 지출내역서(엑셀)와 같은 순서: 지점명 | 날짜 | 거래처 | 명칭 | 규격 | 단위 | 수량 | 금액 | 합계금액 | 비고
+   · 지점명은 줄마다 고른다. 위 기본 지점을 바꾸면 아직 직접 고치지 않은 줄이 따라 바뀌고,
+     한 줄에서 바꾸면 그 아래 아직 직접 안 고친 줄도 따라간다(날짜 이어받기와 같은 방식).
    · 날짜는 한 줄에서 정하면 아래 줄이 같은 날로 따라간다(그 줄에서 직접 고친 날짜는 그대로 둔다).
    · 수량 × 금액 = 합계금액 자동(직접 고칠 수 있다).
-   · Enter 를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 첫 칸으로 넘어간다. */
+   · Enter 를 누르면 오른쪽 칸으로, 줄 끝(비고)에서는 다음 줄 첫 칸(지점명)으로 넘어간다. */
 var LEDGER_MIN = 12;
-var LEDGER_KEYS = ['date','store','item','spec','unit','qty','price','total','note'];
+var LEDGER_KEYS = ['branch','date','store','item','spec','unit','qty','price','total','note'];
 var LEDGER_REF = [];              // 줄마다 입력칸 참조(Enter 이동·날짜 이어받기에 쓴다)
+var LEDGER_OPTS = null;           // 지점명 셀렉트에 넣을 <option> 문자열 캐시
 
-function ledgerNewRow(date){
-  return { date: date || today(), dateAuto: true, store: '', item: '', spec: '', unit: '',
+function ledgerTopBranch(){ var s = $('sheetBranch'); return s ? (s.value || '') : ''; }
+
+function ledgerNewRow(date, branch, auto){
+  return { branch: (branch != null ? branch : ledgerTopBranch()), branchAuto: (auto !== false),
+           date: date || today(), dateAuto: true, store: '', item: '', spec: '', unit: '',
            qty: '', price: '', total: '', totalAuto: true, note: '' };
 }
 
@@ -1140,14 +1155,32 @@ function ledgerFilled(r){
             (r.total !== '' && r.total != null));
 }
 
+/* 지점명 <option> 목록 — 지점 목록이 바뀔 때만 다시 만든다 */
+function ledgerBranchOptions(){
+  if (LEDGER_OPTS != null) return LEDGER_OPTS;
+  var html = '<option value=""></option>';
+  S.branchList.forEach(function(b){
+    html += '<option value="' + esc(b) + '">' + esc(b) + '</option>';
+  });
+  LEDGER_OPTS = html;
+  return html;
+}
+
 function updateLedgerSum(){
-  var n = 0, sum = 0;
+  var n = 0, sum = 0, by = {}, order = [];
   S.ledger.forEach(function(r){
     if (!ledgerFilled(r)) return;
     n++;
     sum += (Number(r.total) || 0);
+    var b = (r.branch || '').trim();
+    if (b) {
+      if (!by[b]) { by[b] = 0; order.push(b); }
+      by[b]++;
+    }
   });
-  var where = $('sheetBranch').value ? ' · <b>' + esc($('sheetBranch').value) + '</b>' : ' · 지점을 고르세요';
+  var where = order.length
+    ? ' · ' + order.map(function(b){ return '<b>' + esc(b) + '</b> ' + by[b] + '줄'; }).join(' · ')
+    : (ledgerTopBranch() ? ' · 기본 <b>' + esc(ledgerTopBranch()) + '</b>' : ' · 지점을 고르세요');
   $('sheetSum').innerHTML = '입력 <b>' + comma(n) + '</b>줄 · 합계 <b>' + comma(sum) + '원</b>' + where;
   $('sheetFootSum').textContent = n ? (n + '줄 · ' + comma(sum) + '원') : '';
 }
@@ -1188,6 +1221,32 @@ function ledgerSetDate(i, val){
   }
 }
 
+/* 지점명을 정하면 아래 줄 중 아직 직접 고치지 않은 줄을 같은 지점으로 채운다(manual=true면 이 줄만 고정). */
+function ledgerSetBranch(i, val, manual){
+  var r = S.ledger[i];
+  if (!r) return;
+  r.branch = val;
+  if (manual) r.branchAuto = false;
+  for (var j = i + 1; j < S.ledger.length; j++) {
+    var n = S.ledger[j];
+    if (!n.branchAuto) continue;
+    n.branch = val;
+    if (LEDGER_REF[j] && LEDGER_REF[j].branch) LEDGER_REF[j].branch.value = val;
+  }
+  updateLedgerSum();
+}
+
+/* 위 기본 지점을 바꿨을 때 — 아직 직접 고치지 않은 모든 줄을 그 지점으로. */
+function ledgerApplyTopBranch(){
+  var b = ledgerTopBranch();
+  S.ledger.forEach(function(r, j){
+    if (!r.branchAuto) return;
+    r.branch = b;
+    if (LEDGER_REF[j] && LEDGER_REF[j].branch) LEDGER_REF[j].branch.value = b;
+  });
+  updateLedgerSum();
+}
+
 /* Enter(Shift+Enter)로 같은 줄의 다음(이전) 칸 → 줄 끝이면 다음 줄 첫 칸으로 — 마지막 줄이면 한 줄 더한다. */
 function ledgerMove(i, target, step){
   var ref = LEDGER_REF[i], k = -1;
@@ -1208,7 +1267,9 @@ function ledgerMove(i, target, step){
 function ledgerAddLines(n){
   var last = S.ledger[S.ledger.length - 1];
   var d = last ? last.date : today();
-  for (var k = 0; k < (n || 5); k++) S.ledger.push(ledgerNewRow(d));
+  var b = last ? (last.branch != null ? last.branch : ledgerTopBranch()) : ledgerTopBranch();
+  var auto = last ? last.branchAuto : true;
+  for (var k = 0; k < (n || 5); k++) S.ledger.push(ledgerNewRow(d, b, auto));
   renderLedger();
 }
 
@@ -1228,6 +1289,20 @@ function renderLedger(){
     var ref = { tr: tr, filled: false };
 
     tr.appendChild(el('td', 'no', String(i + 1)));
+
+    // 지점명 — 줄마다 고르는 셀렉트(가나다순 지점 목록)
+    var tdB = document.createElement('td');
+    var seB = document.createElement('select');
+    seB.setAttribute('aria-label', '지점명 ' + (i + 1) + '번째 줄');
+    seB.innerHTML = ledgerBranchOptions();
+    if (r.branch && S.branchList.indexOf(r.branch) === -1) {
+      var extra = document.createElement('option');
+      extra.value = r.branch; extra.textContent = r.branch;
+      seB.appendChild(extra);
+    }
+    seB.value = r.branch || '';
+    seB.onchange = function(){ ledgerSetBranch(i, seB.value, true); ledgerMark(i); };
+    tdB.appendChild(seB); tr.appendChild(tdB); ref.branch = seB;
 
     // 날짜
     var tdD = document.createElement('td');
@@ -1299,20 +1374,26 @@ function fillSheetBranch(){
     var o = document.createElement('option'); o.value = b; o.textContent = b; sel.appendChild(o);
   });
   if (cur && S.branchList.indexOf(cur) > -1) sel.value = cur;
-  updateLedgerSum();
+  // 지점 목록이 늦게 도착했으면 표를 다시 그려 셀렉트에 목록을 채우고, 기본 지점을 아직 안 고친 줄에 넣는다
+  LEDGER_OPTS = null;
+  renderLedger();
+  ledgerApplyTopBranch();
 }
 
-/* 20줄 → 저장할 행으로. 거래처·명칭·규격·합계금액이 모두 빈 줄은 건너뛴다. */
+/* 지출내역서 12줄 → 저장할 행. 거래처·명칭·규격·합계금액이 모두 빈 줄은 건너뛴다.
+   지점명은 그 줄에 고른 값, 비어 있으면 위 기본 지점을 쓴다. */
 function ledgerPayload(){
-  var branch = $('sheetBranch').value || '';
-  var rows = [], skipped = 0;
-  S.ledger.forEach(function(r){
+  var def = ledgerTopBranch();
+  var rows = [], skipped = 0, missing = [];
+  S.ledger.forEach(function(r, i){
     var noLine = !r.store && !r.item && !r.spec && (r.total === '' || r.total == null);
     if (noLine) { if (ledgerFilled(r)) skipped++; return; }
+    var br = (r.branch || def || '').trim();
+    if (!br) missing.push(i + 1);
     rows.push({
       date: r.date || today(),
       time: '',
-      branch: branch,
+      branch: br,
       store: (r.store || '').trim(),
       item: (r.item || '').trim(),
       spec: (r.spec || '').trim(),
@@ -1323,18 +1404,33 @@ function ledgerPayload(){
       note: (r.note || '').trim()
     });
   });
-  return { branch: branch, rows: rows, skipped: skipped };
+  return { def: def, rows: rows, skipped: skipped, missing: missing };
+}
+
+/* 저장한 줄들을 지점별로 "감삼점 2 · 상리동유통 1" 처럼 요약 */
+function ledgerBranchBrief(rows){
+  var by = {}, order = [];
+  rows.forEach(function(r){
+    var b = r.branch || '지점없음';
+    if (!by[b]) { by[b] = 0; order.push(b); }
+    by[b]++;
+  });
+  return order.map(function(b){ return b + ' ' + by[b]; }).join(' · ');
 }
 
 function ledgerSave(force){
   if (S.saving) return;
-  var branch = $('sheetBranch').value;
-  if (!branch) { toast('지점을 먼저 골라 주세요.', true); $('sheetBranch').focus(); return; }
   var pack = ledgerPayload();
   if (!pack.rows.length) { toast('저장할 줄이 없습니다. 거래처·명칭·규격·합계금액을 적어 주세요.', true); return; }
+  if (pack.missing.length) {
+    toast(pack.missing[0] + '번째 줄의 지점명을 골라 주세요.', true);
+    var ref = LEDGER_REF[pack.missing[0] - 1];
+    if (ref && ref.branch) ref.branch.focus();
+    return;
+  }
 
   S.saving = true;
-  loading(true, '저장 중…', branch + ' · ' + pack.rows.length + '줄');
+  loading(true, '저장 중…', pack.rows.length + '줄 · ' + ledgerBranchBrief(pack.rows));
   var payload = { action: 'save', rows: pack.rows };
   if (force) payload.force = true;
   api(payload, 180000).then(function(res){
@@ -1347,8 +1443,8 @@ function ledgerSave(force){
     }
     if (!res || !res.ok) { toast((res && res.error) || '저장하지 못했습니다.', true); return; }
     var usedDate = pack.rows[pack.rows.length - 1].date;
-    toast(res.saved + '줄을 ' + branch + ' 장부에 저장했습니다.' + (pack.skipped ? ' · 빈 줄 ' + pack.skipped + '줄 제외' : ''));
-    rememberBranch(branch);
+    toast(res.saved + '줄을 저장했습니다 (' + ledgerBranchBrief(pack.rows) + ')' + (pack.skipped ? ' · 빈 줄 ' + pack.skipped + '줄 제외' : ''));
+    rememberBranch(ledgerTopBranch());
     ledgerReset(LEDGER_MIN, usedDate);
     loadList(true, true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1460,7 +1556,7 @@ function init(){
   document.body.appendChild(dl);
   api({action:'branches'}, 20000).then(function(res){
     if (res && res.ok) {
-      S.branchList = res.branches || [];
+      S.branchList = (res.branches || []).slice().sort(function(a, b){ return String(a).localeCompare(String(b), 'ko'); });
     }
   }).catch(function(){}).then(function(){
     if (!S.branchList.length) S.branchList = ['본사','칠곡점','중방점','진천점','성서점','월성점','수성점','중리점','본리점','봉무점'];
@@ -1483,7 +1579,7 @@ function init(){
   $('sheetBranch').onchange = function(){
     try { localStorage.setItem('rb_sheet_branch', $('sheetBranch').value); } catch (e) {}
     rememberBranch($('sheetBranch').value);
-    updateLedgerSum();
+    ledgerApplyTopBranch();
   };
 
   // 사진 — 고르거나 끌어다 놓기만 하면 대기(인식 안 함)
