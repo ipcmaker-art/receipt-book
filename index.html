@@ -141,6 +141,21 @@
   .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 11px;font-size:12.5px;color:#43506a}
   .chip:hover{border-color:#b9c7d8;background:#f7f9fc}
 
+  /* ---------- 직접 추가 창 ---------- */
+  .modal{position:fixed;inset:0;background:rgba(18,27,40,.46);display:none;align-items:center;justify-content:center;z-index:90;padding:16px}
+  .modal.show{display:flex}
+  .modal .box{
+    background:#fff;border-radius:16px;width:100%;max-width:820px;padding:20px 22px 18px;
+    box-shadow:0 18px 44px rgba(18,27,40,.22);max-height:92vh;overflow:auto;
+  }
+  .modal h3{margin:0 0 4px;font-size:17px;font-weight:700}
+  .modal .sub{color:var(--muted);font-size:12.5px;margin-bottom:14px;line-height:1.55}
+  .modal .filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .modal .filters .wide{grid-column:span 2}
+  .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .modal .total-view{margin-top:12px;font-size:13.5px;color:#48525f}
+  .modal .total-view b{color:var(--navy);font-size:16px;font-variant-numeric:tabular-nums}
+
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
   .empty .ic{font-size:30px;display:block;margin-bottom:8px}
@@ -172,6 +187,9 @@
     table{min-width:1060px}
     th,td{padding:6px 6px;font-size:13px}
     td input,td select{font-size:13px;padding:5px 4px}
+    .modal .box{padding:16px 15px}
+    .modal .filters{grid-template-columns:1fr 1fr}
+    .modal .filters .wide{grid-column:1/-1}
     .c-date{width:112px}.c-branch{width:92px}.c-store{width:180px}.c-item{width:200px}
     .btn.recognize{width:100%;justify-content:center}
     .recog-row{border-top:0;padding-top:0}
@@ -277,7 +295,8 @@
       </div>
       <div class="empty" id="regEmpty"><span class="ic">🧾</span>아직 품목이 없습니다.<br>영수증 사진을 올리고 <b>🔍 인식 시작</b>을 눌러 주세요.</div>
       <div class="row" style="margin-top:12px">
-        <button class="btn sm" id="btnAddRow">＋ 품목 줄 추가</button>
+        <button class="btn" id="btnAddRow">➕ 직접 입력 (행 추가)</button>
+        <span class="hint">사진 없이도 바로 적을 수 있습니다 · 여러 줄을 넣고 💾 저장하기</span>
         <span class="spacer"></span>
         <span class="hint" id="regSum" style="font-size:13px;color:#48525f"></span>
       </div>
@@ -304,6 +323,7 @@
       <div class="row" style="margin-top:12px">
         <button class="btn primary" id="btnSearch">🔍 조회</button>
         <button class="btn" id="btnReset">초기화</button>
+        <button class="btn" id="btnAdd">➕ 내용 추가</button>
         <span class="spacer"></span>
         <button class="btn green" id="btnExcel">📥 엑셀 저장</button>
       </div>
@@ -342,8 +362,35 @@
         </table>
       </div>
       <div class="empty" id="listEmpty"><span class="ic">📊</span>조건을 고르고 [🔍 조회]를 눌러 주세요.</div>
+      <div class="row" id="moreWrap" style="display:none;justify-content:center;margin-top:12px">
+        <button class="btn" id="btnMore">▼ 더 보기</button>
+      </div>
     </div>
   </section>
+</div>
+
+<!-- ================= 직접 추가 창 (조회 탭) ================= -->
+<div class="modal" id="addModal">
+  <div class="box">
+    <h3>➕ 지출 내역 직접 추가</h3>
+    <div class="sub">영수증 사진 없이 장부에 1건을 바로 넣습니다. 저장하면 지금 조회 조건으로 다시 불러옵니다.</div>
+    <div class="filters">
+      <div class="f"><label for="aDate">날짜</label><input type="date" id="aDate"></div>
+      <div class="f"><label for="aBranch">지점명</label><input type="text" id="aBranch" list="branches" placeholder="지점 선택·입력"></div>
+      <div class="f"><label for="aStore">상호</label><input type="text" id="aStore" placeholder="예: 동신철물상회"></div>
+      <div class="f"><label for="aItem">상품명</label><input type="text" id="aItem" placeholder="예: 실리콘"></div>
+      <div class="f"><label for="aUnit">단위</label><input type="text" id="aUnit" placeholder="개"></div>
+      <div class="f"><label for="aQty">수량</label><input type="number" id="aQty" min="0" step="any" placeholder="1"></div>
+      <div class="f"><label for="aPrice">단가</label><input type="text" id="aPrice" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="aTotal">합계</label><input type="text" id="aTotal" inputmode="numeric" placeholder="수량×단가 자동"></div>
+      <div class="f"><label for="aTime">거래시간 (선택)</label><input type="text" id="aTime" placeholder="HH:MM:SS"></div>
+    </div>
+    <div class="total-view">합계 <b id="aTotalView">0 원</b></div>
+    <div class="acts">
+      <button class="btn" id="aCancel">취소</button>
+      <button class="btn green" id="aSave">💾 저장</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -364,6 +411,8 @@ var S = {
   regRows: [],       // {date, time, branch, store, item, unit, qty, price, total}
   photos: [],        // {name, mime, dataUrl, base64, status:'ready'|'reading'|'done'|'empty'|'error', items, msg}
   listRows: [],
+  shown: 0,          // 조회 표에 지금 그리고 있는 건수(3,000건대는 200건씩 늘려 그린다)
+  pageSize: 200,
   busy: false
 };
 
@@ -581,17 +630,26 @@ async function recognizeAll(){
 }
 
 /* ------------------------------------------------------------ 등록 표 그리기 */
+/* 마지막으로 쓴 지점을 기억해 두었다가 새 줄의 기본값으로 쓴다 */
+function lastBranch(){ try { return localStorage.getItem('rb_last_branch') || ''; } catch(e){ return ''; } }
+function rememberBranch(b){ try { if (b) localStorage.setItem('rb_last_branch', b); } catch(e){} }
+
 function addEmptyRow(silent){
   var last = S.regRows[S.regRows.length - 1] || {};
   S.regRows.push({
-    date: last.date || today(), time: last.time || '', branch: last.branch || '',
+    date: last.date || today(), time: last.time || '',
+    branch: last.branch || lastBranch() || '',
     store: last.store || '', item: '', unit: '개', qty: '', price: '', total: ''
   });
   renderReg();
   if (!silent) {
     var rows = $('regBody').querySelectorAll('tr');
     var tr = rows[rows.length - 1];
-    if (tr) tr.querySelector('input').focus();
+    if (tr) {
+      var itemInput = tr.querySelectorAll('input')[3];   // 날짜·지점·상호 다음이 상품명
+      (itemInput || tr.querySelector('input')).focus();
+      tr.scrollIntoView({block:'nearest'});
+    }
   }
 }
 
@@ -708,6 +766,7 @@ function saveAll(){
       }
       if (!res || !res.ok) { toast((res && res.error) || '저장하지 못했습니다.', true); return; }
       toast(res.saved + '건을 저장했습니다.');
+      rememberBranch(rows[0] && rows[0].branch);
       S.regRows = []; S.photos = [];
       renderThumbs(); renderReg(); updatePhotoUi();
       $('status').innerHTML = '<span class="ok">' + res.saved + '건 저장 완료</span>';
@@ -727,7 +786,7 @@ function fillBranchSelect(){
   sel.value = cur;
 }
 
-function loadList(keepFilters){
+function loadList(keepFilters, resetPage){
   var q = {
     action:'list',
     from: $('fFrom').value || '',
@@ -736,15 +795,51 @@ function loadList(keepFilters){
     store: $('fStore').value.trim(),
     item: $('fItem').value.trim()
   };
+  if (resetPage) S.shown = S.pageSize;
   $('listHint').textContent = '불러오는 중…';
   return api(q, 60000).then(function(res){
     if (!res || !res.ok) { $('listHint').textContent = ''; toast((res && res.error) || '조회하지 못했습니다.', true); return; }
     S.listRows = res.rows || [];
+    if (!S.shown) S.shown = S.pageSize;
+    S.shown = Math.min(S.shown, S.listRows.length);
     renderList();
   }).catch(function(e){
     $('listHint').textContent = '';
     toast(e.message || '조회하지 못했습니다.', true);
   });
+}
+
+/* 3,000건대에서도 빠르게 열리도록 200건씩 나눠 그린다 */
+function rowTr(r, i){
+  var tr = document.createElement('tr');
+  tr.dataset.idx = i;
+
+  var tdD = el('td', 'nowrap');
+  tdD.textContent = r.date || '';
+  if (r.time) tdD.appendChild(el('span', 'tm-tag', r.time));
+  tr.appendChild(tdD);
+  tr.appendChild(el('td', '', r.branch || ''));
+
+  var tdS = el('td', ''); tdS.textContent = r.store || ''; tr.appendChild(tdS);
+
+  var tdI = el('td');
+  tdI.textContent = r.item || '';
+  tr.appendChild(tdI);
+
+  tr.appendChild(el('td', '', r.unit || ''));
+  tr.appendChild(el('td', 'num', comma(r.qty)));
+  tr.appendChild(el('td', 'num', comma(r.price)));
+  tr.appendChild(el('td', 'num nowrap', comma(r.total)));
+
+  var tdA = el('td', 'c-manage nowrap');
+  var bE = el('button', 'btn sm', '수정');
+  bE.onclick = function(){ editRow(r); };
+  var bD = el('button', 'btn sm', '삭제');
+  bD.style.marginLeft = '4px'; bD.style.color = '#c0392b';
+  bD.onclick = function(){ removeRow(r); };
+  tdA.appendChild(bE); tdA.appendChild(bD);
+  tr.appendChild(tdA);
+  return tr;
 }
 
 function renderList(){
@@ -754,48 +849,26 @@ function renderList(){
   $('listEmpty').style.display = rows.length ? 'none' : 'block';
   if (!rows.length) $('listEmpty').innerHTML = '<span class="ic">📊</span>조건에 맞는 내역이 없습니다.';
   var sum = 0;
-  rows.forEach(function(r, i){
-    if (typeof r.total === 'number') sum += r.total;
-    var tr = document.createElement('tr');
+  rows.forEach(function(r){ if (typeof r.total === 'number') sum += r.total; });
+  var shown = Math.min(rows.length, S.shown || S.pageSize);
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < shown; i++) frag.appendChild(rowTr(rows[i], i));
+  tb.appendChild(frag);
 
-    var tdD = el('td', 'nowrap');
-    tdD.textContent = r.date || '';
-    if (r.time) tdD.appendChild(el('span', 'tm-tag', r.time));
-    tr.appendChild(tdD);
-    tr.appendChild(el('td', '', r.branch || ''));
-
-    var tdS = el('td', ''); tdS.textContent = r.store || ''; tr.appendChild(tdS);
-
-    var tdI = el('td');
-    tdI.textContent = r.item || '';
-    tr.appendChild(tdI);
-
-    tr.appendChild(el('td', '', r.unit || ''));
-    tr.appendChild(el('td', 'num', comma(r.qty)));
-    tr.appendChild(el('td', 'num', comma(r.price)));
-    tr.appendChild(el('td', 'num nowrap', comma(r.total)));
-
-    var tdA = el('td', 'c-manage nowrap');
-    var bE = el('button', 'btn sm', '수정');
-    bE.onclick = function(){ editRow(r); };
-    var bD = el('button', 'btn sm', '삭제');
-    bD.style.marginLeft = '4px'; bD.style.color = '#c0392b';
-    bD.onclick = function(){ removeRow(r); };
-    tdA.appendChild(bE); tdA.appendChild(bD);
-    tr.appendChild(tdA);
-
-    tb.appendChild(tr);
-  });
   $('sumCount').textContent = rows.length + ' 건';
   $('sumMoney').textContent = comma(sum) + ' 원';
-  $('listHint').textContent = rows.length ? (rows.length + '건 · 합계 ' + comma(sum) + '원') : '';
+  $('listHint').textContent = rows.length
+    ? (rows.length + '건 · 합계 ' + comma(sum) + '원' + (shown < rows.length ? ' · ' + comma(shown) + '건 표시 중' : ''))
+    : '';
+  $('moreWrap').style.display = (shown < rows.length) ? 'flex' : 'none';
+  $('btnMore').textContent = '▼ 더 보기 (' + comma(rows.length - shown) + '건 남음)';
 }
 
 /* 행 수정 — 그 줄만 입력칸으로 바꾼다 */
 function editRow(r){
   var tb = $('listBody');
   var idx = S.listRows.indexOf(r);
-  var tr = tb.children[idx];
+  var tr = tb.querySelector('tr[data-idx="' + idx + '"]');
   if (!tr) return;
   tr.innerHTML = '';
   var fields = ['date','branch','store','item','unit','qty','price','total','time'];
@@ -846,6 +919,78 @@ function removeRow(r){
     toast('지웠습니다.');
     loadList(true);
   }).catch(function(e){ loading(false); toast(e.message, true); });
+}
+
+/* -------------------------------------------------- 직접 추가 창(조회 탭) */
+function openAddModal(prefill){
+  prefill = prefill || {};
+  $('aDate').value = prefill.date || today();
+  $('aBranch').value = prefill.branch || $('fBranch').value || lastBranch() || '';
+  $('aStore').value = prefill.store || $('fStore').value || '';
+  $('aItem').value = '';
+  $('aUnit').value = '개';
+  $('aQty').value = '';
+  $('aPrice').value = '';
+  $('aTotal').value = '';
+  $('aTime').value = '';
+  updateAddTotal();
+  $('addModal').className = 'modal show';
+  setTimeout(function(){ $('aItem').focus(); }, 60);
+}
+function closeAddModal(){ $('addModal').className = 'modal'; }
+
+function updateAddTotal(){
+  var q = toNum($('aQty').value), p = toNum($('aPrice').value);
+  var t = toNum($('aTotal').value);
+  if (t === '' && q !== '' && p !== '') {
+    t = Math.round(Number(q) * Number(p));
+  }
+  $('aTotalView').textContent = comma(t || 0) + ' 원';
+  return t;
+}
+
+function readAddForm(){
+  var r = {
+    date: $('aDate').value || today(),
+    time: normTime($('aTime').value),
+    branch: $('aBranch').value.trim(),
+    store: $('aStore').value.trim(),
+    item: $('aItem').value.trim(),
+    unit: $('aUnit').value.trim(),
+    qty: $('aQty').value === '' ? '' : toNum($('aQty').value),
+    price: toNum($('aPrice').value),
+    total: toNum($('aTotal').value)
+  };
+  if (r.total === '' && r.qty !== '' && r.price !== '') r.total = Math.round(Number(r.qty) * Number(r.price));
+  if (r.qty === '' && r.total !== '') r.qty = 1;
+  if (r.price === '' && r.total !== '') r.price = r.total;
+  return r;
+}
+
+function saveAddRow(force){
+  var r = readAddForm();
+  if (!r.item && r.total === '') { toast('상품명이나 합계를 넣어 주세요.', true); $('aItem').focus(); return; }
+  if (!r.branch) { toast('지점명을 골라 주세요.', true); $('aBranch').focus(); return; }
+  var payload = {action:'save', rows:[r]};
+  if (force) payload.force = true;
+  loading(true, '저장 중…', r.item + ' · ' + comma(r.total) + '원');
+  api(payload, 90000).then(function(res){
+    loading(false);
+    if (res && !res.ok && res.code === 'duplicate') {
+      var m = res.error || '같은 영수증이 이미 있습니다.';
+      if (!force && confirm('⛔ ' + m + '\n\n같은 내용이 이미 장부에 있습니다. 그래도 한 건 더 넣을까요?')) {
+        saveAddRow(true);
+      } else {
+        toast('⛔ ' + m, true);
+      }
+      return;
+    }
+    if (!res || !res.ok) { toast((res && res.error) || '저장하지 못했습니다.', true); return; }
+    toast('장부에 1건을 추가했습니다.');
+    rememberBranch(r.branch);
+    closeAddModal();
+    loadList(true, true);
+  }).catch(function(e){ loading(false); toast(e.message || '저장하지 못했습니다.', true); });
 }
 
 /* -------------------------------------------------------------- 엑셀 저장 */
@@ -925,7 +1070,7 @@ function switchTab(name){
   $('tabList').className = 'tab' + (name === 'list' ? ' on' : '');
   $('viewReg').style.display = name === 'reg' ? '' : 'none';
   $('viewList').style.display = name === 'list' ? '' : 'none';
-  if (name === 'list') loadList(true);
+  if (name === 'list') loadList(true, true);
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
@@ -936,9 +1081,9 @@ function quickRange(kind){
   else if (kind === 'lastmonth') { from = new Date(now.getFullYear(), now.getMonth()-1, 1); to = new Date(now.getFullYear(), now.getMonth(), 0); }
   else if (kind === 'today') { from = now; to = now; }
   else if (kind === 'week') { from = new Date(now.getTime() - 6*86400000); to = now; }
-  else { $('fFrom').value = ''; $('fTo').value = ''; return loadList(true); }
+  else { $('fFrom').value = ''; $('fTo').value = ''; return loadList(true, true); }
   $('fFrom').value = ymd(from); $('fTo').value = ymd(to);
-  loadList(true);
+  loadList(true, true);
 }
 
 function init(){
@@ -993,18 +1138,42 @@ function init(){
   $('btnGoList').onclick = function(){ switchTab('list'); };
 
   // 조회
-  $('btnSearch').onclick = function(){ loadList(true); };
+  $('btnSearch').onclick = function(){ loadList(true, true); };
   $('btnReset').onclick = function(){
     $('fFrom').value=''; $('fTo').value=''; $('fBranch').value=''; $('fStore').value=''; $('fItem').value='';
-    loadList(true);
+    loadList(true, true);
   };
+  $('btnMore').onclick = function(){
+    S.shown = Math.min((S.shown || S.pageSize) + S.pageSize * 2, S.listRows.length);
+    renderList();
+    var tb = $('listBody');
+    var last = tb.lastElementChild;
+    if (last) last.scrollIntoView({block:'end'});
+    toast('더 불러왔습니다. (' + comma(S.shown) + ' / ' + comma(S.listRows.length) + '건)');
+  };
+
+  // 직접 추가 창
+  $('btnAdd').onclick = function(){ openAddModal(); };
+  $('aCancel').onclick = closeAddModal;
+  $('aSave').onclick = function(){ saveAddRow(false); };
+  $('addModal').addEventListener('click', function(e){ if (e.target === $('addModal')) closeAddModal(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && $('addModal').className.indexOf('show') > -1) closeAddModal();
+  });
+  ['aQty','aPrice','aTotal'].forEach(function(id){
+    $(id).addEventListener('input', updateAddTotal);
+  });
+  ['aBranch','aStore','aItem','aUnit','aTime'].forEach(function(id){
+    $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') saveAddRow(false); });
+  });
+
   $('btnExcel').onclick = exportExcel;
   document.querySelectorAll('.chip').forEach(function(c){
     c.onclick = function(){ quickRange(c.getAttribute('data-range')); };
   });
   $('fBranch').onchange = function(){ loadList(true); };
   ['fStore','fItem'].forEach(function(id){
-    $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') loadList(true); });
+    $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') loadList(true, true); });
   });
 
   // 기본 조회 기간: 이번 달

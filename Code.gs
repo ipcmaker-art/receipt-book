@@ -347,6 +347,8 @@ function listRows_(body) {
 function saveRows_(body) {
   var input = body.rows;
   if (!input || !input.length) return { ok: false, code: 'empty', error: '저장할 품목이 없습니다.' };
+  // 직접 입력에서 "그래도 추가"를 누를 때만 force:true 로 온다(이중등록 검사 생략)
+  var skipDup = !!body.force;
 
   // 1) 저장할 값 정리
   var prepared = input.map(function (r) {
@@ -375,7 +377,7 @@ function saveRows_(body) {
   lock.waitLock(30000);
   var dup = null;
   try {
-    dup = findDuplicate_(prepared);
+    if (!skipDup) dup = findDuplicate_(prepared);
   } finally {
     lock.releaseLock();
   }
@@ -408,7 +410,7 @@ function saveRows_(body) {
   lock.waitLock(30000);
   try {
     // 저장 직전에 한 번 더 본다
-    var dup2 = findDuplicate_(prepared);
+    var dup2 = skipDup ? null : findDuplicate_(prepared);
     if (dup2) return duplicateResult_(dup2);
     sh = sheet_();
     var start = Math.max(sh.getLastRow() + 1, 2);
