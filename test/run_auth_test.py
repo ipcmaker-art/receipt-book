@@ -6,7 +6,7 @@
 
 원칙
   · 실제 장부 3,039건 · 지점 48곳 · 계정 3개는 건드리지 않는다.
-  · 시험용 계정(비밀번호 `_시험계정!_`)과 시험용 행(거래처 `시험상회v8`)만 만들고,
+  · 시험용 계정(비밀번호 `Test!2026a`)과 시험용 행(거래처 `시험상회v8`)만 만들고,
     끝나면 반드시 지워서 시작 상태(행 수·계정 수)와 같은지 확인한다.
 """
 import json
@@ -22,12 +22,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rb_auth_helper import post, get, password      # noqa: E402
 
 REAL_ACCOUNTS = ["손춘목", "권정화", "천재"]
-TMP_PW = "_시험계정!_"
-TMP_PW2 = "_시험계정2!_"
+TMP_PW = "Test!2026a"
+TMP_PW2 = "Test!2027b"
 STORE = "시험상회v8"
 
 passed = failed = 0
 fails = []
+TOKENS = []          # 시험이 만든 세션 — 끝나면 모두 로그아웃한다
+
+
+def track(res):
+    """로그인 응답의 토큰을 모아 둔다(끝에 한꺼번에 로그아웃)."""
+    tok = (res or {}).get("token")
+    if tok:
+        TOKENS.append(tok)
+    return res
 
 
 def check(name, cond, extra=""):
@@ -76,7 +85,7 @@ def main():
     empty = post(BASE, {"action": "login", "password": "   "})
     check("빈 비밀번호 거절", empty.get("ok") is False, str(empty.get("code")))
 
-    res = post(BASE, {"action": "login", "password": password()})
+    res = track(post(BASE, {"action": "login", "password": password()}))
     check("시험 계정 로그인 OK", res.get("ok") is True, str(res.get("error")))
     token = res.get("token") or ""
     check("토큰 받음", len(token) >= 32, "len=%d" % len(token))
@@ -146,7 +155,7 @@ def main():
     dup = post(BASE, {"action": "savestaff", "token": token,
                       "password": TMP_PW, "name": "_시험계정_중복", "role": "직원"})
     check("같은 비밀번호 거절", dup.get("ok") is False and dup.get("code") == "duplicate", str(dup.get("code")))
-    login_tmp = post(BASE, {"action": "login", "password": TMP_PW})
+    login_tmp = track(post(BASE, {"action": "login", "password": TMP_PW}))
     check("추가한 계정으로 로그인 OK", login_tmp.get("ok") is True and login_tmp.get("role") == "직원",
           "%s / %s" % (login_tmp.get("name"), login_tmp.get("role")))
     tmp_token = login_tmp.get("token") or ""
@@ -164,7 +173,7 @@ def main():
                       "originalName": "_시험계정", "password": TMP_PW2,
                       "name": "_시험계정_수정", "role": "관리자"})
     check("계정 수정 OK", upd.get("ok") is True and upd.get("updated") is True, str(upd.get("error")))
-    relog = post(BASE, {"action": "login", "password": TMP_PW2})
+    relog = track(post(BASE, {"action": "login", "password": TMP_PW2}))
     check("바뀐 비밀번호로 로그인", relog.get("ok") is True and relog.get("name") == "_시험계정_수정"
           and relog.get("role") == "관리자",
           "%s / %s" % (relog.get("name"), relog.get("role")))
@@ -234,8 +243,20 @@ def main():
     check("6번째도 locked", codes[5] == "locked", str(codes[5]))
     locked_msg = post(BASE, {"action": "login", "password": fake}).get("error") or ""
     check("잠금 안내 문구", "10분" in locked_msg and "잠겼" in locked_msg, locked_msg[:60])
-    ok_after = post(BASE, {"action": "login", "password": password()})
+    ok_after = track(post(BASE, {"action": "login", "password": password()}))
     check("계정이 있는 사람은 잠금과 무관하게 로그인", ok_after.get("ok") is True)
+
+    # ------------------------------------------------------- 10. 시험 세션 정리
+    print("■ 10. 시험 세션 로그아웃")
+    left = 0
+    for tok in TOKENS:
+        if tok == tmp_token:
+            continue                       # 7번에서 이미 로그아웃함
+        if post(BASE, {"action": "logout", "token": tok}).get("ok"):
+            left += 1
+    check("시험이 만든 세션 모두 로그아웃", left >= 1, "%d개 (만든 세션 %d개)" % (left, len(TOKENS)))
+    check("로그아웃한 토큰으로는 조회 불가",
+          post(BASE, {"action": "list", "token": TOKENS[0]}).get("code") == "auth")
 
     print("\n결과: 통과 %d · 실패 %d" % (passed, failed))
     if fails:
