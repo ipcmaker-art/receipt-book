@@ -7,7 +7,11 @@
  *
  *  POST { action: ... }
  *    info                     준비 상태(시트·폴더·키) 확인
- *    branches                 지점 목록
+ *    branches                 지점 목록(가나다순)
+ *    branchcounts             지점별 지출내역 건수·금액 (v7 지점 관리)
+ *    addbranch    {name}      지점 추가(공백·중복 검사 후 가나다순 정렬)             (v7)
+ *    renamebranch {oldName, newName, updateRows}  이름 변경 · updateRows 면 장부 행의 지점명도 일괄 변경 (v7)
+ *    deletebranch {name, force}  지점 목록에서만 삭제(지출내역 행은 그대로) · 쓰는 행이 있으면 force 필요 (v7)
  *    readreceipt  {base64,mimeType}   영수증 사진 → 품목 8칸 + 거래시간 추출(제미나이)
  *    save         {rows}              품목 행들만 시트에 저장(사진은 보내지 않는다). 같은 날짜·시간·거래처 중복이면 차단
  *    list         {from,to,branch,store,item}  조회
@@ -47,7 +51,7 @@ var COL = {
   date: 1, branch: 2, store: 3, item: 4, spec: 5, unit: 6, qty: 7, price: 8, total: 9, note: 10,
   time: 11, createdAt: 12, photoId: 13, photoUrl: 14, batchId: 15, rowId: 16
 };
-var VERSION = 'v5';
+var VERSION = 'v7';
 
 /* ---------------------------------------------------------------- 진입점 */
 
@@ -97,6 +101,10 @@ function api_(body) {
   if (!action) return { ok: false, code: 'bad-request', error: 'action 이 없습니다.' };
   if (action === 'info') return info_();
   if (action === 'branches') return { ok: true, branches: branches_() };
+  if (action === 'branchcounts') return branchCounts_();
+  if (action === 'addbranch') return addBranch_(body);
+  if (action === 'renamebranch') return renameBranch_(body);
+  if (action === 'deletebranch') return deleteBranch_(body);
   if (action === 'readreceipt' || action === 'receipttext') return readReceipt_(body);
   if (action === 'save') return saveRows_(body);
   if (action === 'list' || action === 'search') return listRows_(body);
@@ -260,8 +268,9 @@ function ensureBranches_(names) {
       all.push(n);
     }
     existing.forEach(add);
-    CONFIG.DEFAULT_BRANCHES.forEach(add);
     (names || []).forEach(add);
+    // 지점 탭이 비어 있을 때만 기본 목록을 되살린다(지운 지점이 저장 때마다 되살아나지 않게).
+    if (!all.length) CONFIG.DEFAULT_BRANCHES.forEach(add);
     all.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
     var before = existing.filter(function (n) { return n; });
     if (before.join('|') === all.join('|')) return { total: all.length, added: 0, url: st.ss.getUrl() };
@@ -270,6 +279,196 @@ function ensureBranches_(names) {
     return { total: all.length, added: all.length - before.length, url: st.ss.getUrl() };
   } catch (e) {
     return { total: 0, added: 0, error: msg_(e) };
+  }
+}
+
+/* ------------------------------------------------------------ 지점 관리 (v7) */
+
+function koSort_(arr) {
+  return arr.sort(function (a, b) { return String(a).localeCompare(String(b), 'ko'); });
+}
+
+/** 지점 탭을 찾는다(없으면 머리글만 있는 탭을 만든다). */
+function branchesSheet_() {
+  var st = setup_();
+  var bs = st.ss.getSheetByName(CONFIG.TAB_BRANCHES);
+  if (!bs) {
+    bs = st.ss.insertSheet(CONFIG.TAB_BRANCHES);
+    bs.getRange(1, 1).setValue('지점명').setFontWeight('bold').setBackground('#eef2f7');
+    bs.setFrozenRows(1);
+  }
+  return bs;
+}
+
+/** 지점 탭의 지점명을 중복 없이 읽는다. */
+function readBranchNames_(bs) {
+  var out = [], seen = {};
+  var last = bs.getLastRow();
+  if (last > 1) {
+    bs.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) {
+      var n = String(r[0] == null ? '' : r[0]).trim();
+      if (!n || seen[n]) return;
+      seen[n] = 1;
+      out.push(n);
+    });
+  }
+  return out;
+}
+
+/** 지점 탭을 주어진 목록으로 다시 쓴다(중복 제거 + 가나다순). */
+function writeBranchNames_(bs, list) {
+  var names = [], seen = {};
+  (list || []).forEach(function (v) {
+    var n = String(v == null ? '' : v).trim();
+    if (!n || seen[n]) return;
+    seen[n] = 1;
+    names.push(n);
+  });
+  koSort_(names);
+  var last = bs.getLastRow();
+  if (last > 1) bs.getRange(2, 1, last - 1, 1).clearContent();
+  if (names.length) bs.getRange(2, 1, names.length, 1).setValues(names.map(function (n) { return [n]; }));
+  return names;
+}
+
+/** 장부(영수증내역)에서 그 지점명을 쓰는 행을 센다. */
+function branchUsedRows_(name) {
+  var sh = sheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  var values = sh.getRange(2, COL.branch, last - 1, 1).getValues();
+  var n = 0;
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][0] == null ? '' : values[i][0]).trim() === name) n++;
+  }
+  return n;
+}
+
+/** 장부(영수증내역)의 지점명 oldName 을 newName 으로 바꾸고 바뀐 행 수를 돌려준다. */
+function renameRowsBranch_(oldName, newName) {
+  var sh = sheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  var rng = sh.getRange(2, COL.branch, last - 1, 1);
+  var values = rng.getValues();
+  var n = 0;
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][0] == null ? '' : values[i][0]).trim() === oldName) {
+      values[i][0] = newName;
+      n++;
+    }
+  }
+  if (n) rng.setValues(values);
+  return n;
+}
+
+/** 지점별 지출내역 건수·금액 — 지점 관리 탭의 '등록된 내역' 칸. */
+function branchCounts_() {
+  var all = readRows_(sheet_());
+  var counts = {}, sums = {}, total = 0, noBranch = 0, sum = 0;
+  all.forEach(function (r) {
+    total++;
+    if (typeof r.total === 'number') sum += r.total;
+    var b = (r.branch || '').trim();
+    if (!b) { noBranch++; return; }
+    counts[b] = (counts[b] || 0) + 1;
+    sums[b] = (sums[b] || 0) + (typeof r.total === 'number' ? r.total : 0);
+  });
+  return { ok: true, counts: counts, sums: sums, total: total, money: sum, noBranch: noBranch, branches: branches_() };
+}
+
+/** 지점 추가 {name} */
+function addBranch_(body) {
+  var name = String((body && body.name) || '').trim().replace(/\s+/g, ' ');
+  if (!name) return { ok: false, code: 'empty', error: '지점명을 적어 주세요.' };
+  if (name.length > 30) return { ok: false, code: 'too-long', error: '지점명은 30자까지 됩니다.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var bs = branchesSheet_();
+    var list = readBranchNames_(bs);
+    if (list.indexOf(name) > -1) {
+      return { ok: false, code: 'duplicate', error: '이미 있는 지점입니다: ' + name, branches: branches_() };
+    }
+    list.push(name);
+    var names = writeBranchNames_(bs, list);
+    return { ok: true, name: name, branches: names, total: names.length };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 지점 이름 변경 {oldName, newName, updateRows} */
+function renameBranch_(body) {
+  body = body || {};
+  var oldName = String(body.oldName || '').trim();
+  var newName = String(body.newName || '').trim().replace(/\s+/g, ' ');
+  var updateRows = !(body.updateRows === false || body.updateRows === 'false' || body.updateRows === '0');
+  if (!oldName) return { ok: false, code: 'empty', error: '바꿀 지점을 고르지 않았습니다.' };
+  if (!newName) return { ok: false, code: 'empty', error: '새 지점명을 적어 주세요.' };
+  if (newName.length > 30) return { ok: false, code: 'too-long', error: '지점명은 30자까지 됩니다.' };
+  if (oldName === newName) return { ok: false, code: 'same', error: '지금 이름과 같습니다.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  try {
+    var bs = branchesSheet_();
+    var list = readBranchNames_(bs);
+    if (list.indexOf(oldName) === -1) {
+      return { ok: false, code: 'not-found', error: '「' + oldName + '」 지점이 목록에 없습니다.', branches: branches_() };
+    }
+    if (list.indexOf(newName) > -1) {
+      return { ok: false, code: 'duplicate', error: '이미 있는 지점명입니다: ' + newName, branches: branches_() };
+    }
+    var next = list.map(function (n) { return n === oldName ? newName : n; });
+    var names = writeBranchNames_(bs, next);
+    var updatedRows = 0;
+    if (updateRows) updatedRows = renameRowsBranch_(oldName, newName);
+    return {
+      ok: true,
+      oldName: oldName,
+      newName: newName,
+      updateRows: updateRows,
+      updatedRows: updatedRows,
+      usedRows: updatedRows,
+      branches: names,
+      total: names.length
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 지점 삭제 {name, force} — 지점 목록에서만 지운다(지출내역 행은 그대로 둔다). */
+function deleteBranch_(body) {
+  body = body || {};
+  var name = String(body.name || '').trim();
+  var force = !!(body.force === true || body.force === 'true' || body.force === '1' || body.force === 1);
+  if (!name) return { ok: false, code: 'empty', error: '지울 지점을 고르지 않았습니다.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var bs = branchesSheet_();
+    var list = readBranchNames_(bs);
+    if (list.indexOf(name) === -1) {
+      return { ok: false, code: 'not-found', error: '「' + name + '」 지점이 목록에 없습니다.', branches: branches_() };
+    }
+    if (list.length <= 1) return { ok: false, code: 'last-one', error: '마지막 지점은 지울 수 없습니다.' };
+    var used = branchUsedRows_(name);
+    if (used > 0 && !force) {
+      return {
+        ok: false,
+        code: 'in-use',
+        usedRows: used,
+        error: '「' + name + '」 지점을 쓰는 지출내역이 ' + used + '건 있습니다. 확인 후 다시 눌러 주세요.'
+      };
+    }
+    var names = writeBranchNames_(bs, list.filter(function (n) { return n !== name; }));
+    return { ok: true, name: name, usedRows: used, branches: names, total: names.length };
+  } finally {
+    lock.releaseLock();
   }
 }
 

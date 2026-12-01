@@ -5,6 +5,7 @@
   python3 test/run_backend_test.py --keep     # 시험 행을 지우지 않음(디버그)
 
 v5: 장부 10열(날짜·지점명·거래처·명칭·규격·단위·수량·금액·합계금액·비고) + 보조 6열.
+v7: 🏢 지점 관리(branchcounts/addbranch/renamebranch/deletebranch). 지점 시험은 run_branch_test.py.
     시험으로 넣은 행은 지워서 장부를 처음 상태로 되돌린다. 드라이브는 건드리지 않는다.
 """
 import base64, io, json, os, re, sys, time, urllib.request, urllib.error
@@ -83,7 +84,7 @@ def main():
     print("■ 1. 상태 확인")
     info = get({"action": "info"})
     check("info ok", info.get("ok") is True)
-    check("서버 v5 배포", info.get("version") == "v5", str(info.get("version")))
+    check("서버 v7 배포", info.get("version") == "v7", str(info.get("version")))
     check("제미나이 키 준비", info.get("gemini") == "ready", info.get("gemini"))
     check("시트 제목", info.get("sheetTitle") == "제이비지_영수증_장부_DB", info.get("sheetTitle"))
     check("사진 폴더 정보 없음(사진 저장 안 함)", "folderId" not in info and "folderName" not in info,
