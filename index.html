@@ -849,7 +849,7 @@ function renderList(){
   var rows = S.listRows;
   $('listEmpty').style.display = rows.length ? 'none' : 'block';
   if (!rows.length) $('listEmpty').innerHTML = S.listTerm
-    ? '<span class="ic">🔍</span>이 기간·지점에 <b>' + esc(S.listTerm) + '</b> 이(가) 들어간 명칭·규격 내역이 없습니다.' + '<span class="sub">기간을 넖혀 보거나, 다른 말로 찾아보세요. (예: 콘센트 · 차단기 · 20mm)</span>'
+    ? '<span class="ic">🔍</span><b>' + esc(S.listTerm) + '</b> 검색 결과가 없습니다.' + '<span class="sub">기간을 넓히거나 날짜를 비우면 전체 기간에서 찾습니다. 다른 말로도 찾아보세요. (예: 콘센트 · 차단기 · 20mm)</span>'
     : '<span class="ic">📊</span>조건에 맞는 내역이 없습니다.';
   var sum = 0;
   rows.forEach(function(r){ if (typeof r.total === 'number') sum += r.total; });
