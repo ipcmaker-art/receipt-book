@@ -27,6 +27,11 @@ TMP2 = "_시험지점_임시2"
 TMP3 = "_시험지점_임시3"
 STORE = "시험상회v7"
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rb_auth_helper import login as rb_login      # noqa: E402  (v8 로그인 — 비밀번호는 환경변수)
+
+TOKEN = ""
+
 passed = failed = 0
 fails = []
 
@@ -52,6 +57,9 @@ opener = urllib.request.build_opener(NoRedirect)
 
 def api(payload, timeout=240):
     """POST /exec (302 로 오는 결과 주소를 따라가 JSON 을 읽는다)"""
+    payload = dict(payload)
+    if TOKEN and "token" not in payload:
+        payload["token"] = TOKEN
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(BASE, data=data,
                                  headers={"Content-Type": "text/plain;charset=utf-8"})
@@ -68,6 +76,9 @@ def api(payload, timeout=240):
 
 
 def get(params, timeout=180):
+    params = dict(params)
+    if TOKEN and "token" not in params:
+        params["token"] = TOKEN
     url = BASE + "?" + urllib.parse.urlencode(params)
     return json.loads(urllib.request.urlopen(url, timeout=timeout).read().decode("utf-8"))
 
@@ -101,9 +112,11 @@ def cleanup():
 
 
 def main():
+    global TOKEN
     keep = "--keep" in sys.argv
     print("=" * 70)
-    print(" 영수증 장부 v7 · 🏢 지점 관리 시험")
+    print(" 영수증 장부 v8 · 🏢 지점 관리 시험")
+    TOKEN = rb_login(BASE)
     print("=" * 70)
 
     # 앞선 실행이 중간에 끊겼을 수 있으니 시험 흔적을 먼저 치운다

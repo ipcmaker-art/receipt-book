@@ -18,6 +18,11 @@ IMG2 = os.path.join(WS, "attachments/2026-11-28/57604-f76197e636c94708b09dce08d6
 
 TIME_RE = re.compile(r"^\d{2}:\d{2}:\d{2}$")
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rb_auth_helper import login as rb_login      # noqa: E402  (v8 로그인 — 비밀번호는 환경변수)
+
+TOKEN = ""
+
 passed, failed = 0, 0
 
 
@@ -40,6 +45,9 @@ opener = urllib.request.build_opener(NoRedirect)
 
 
 def api(payload, timeout=180):
+    payload = dict(payload)
+    if TOKEN and "token" not in payload:
+        payload["token"] = TOKEN
     data = json.dumps(payload).encode()
     req = urllib.request.Request(BASE, data=data, headers={"Content-Type": "text/plain;charset=utf-8"})
     t0 = time.time()
@@ -56,6 +64,9 @@ def api(payload, timeout=180):
 
 def get(params, timeout=120):
     import urllib.parse
+    params = dict(params)
+    if TOKEN and "token" not in params:
+        params["token"] = TOKEN
     url = BASE + "?" + urllib.parse.urlencode(params)
     return json.loads(urllib.request.urlopen(url, timeout=timeout).read().decode())
 
@@ -72,6 +83,25 @@ def jpeg_b64(path, max_side=2000, quality=88):
     return base64.b64encode(raw).decode(), len(raw), im2.size
 
 
+def post_noauth(payload, timeout=120):
+    """토큰 없이 부른다(차단 확인용)."""
+    return _post_raw(payload, timeout)
+
+
+def _post_raw(payload, timeout=120):
+    data = json.dumps(payload).encode()
+    req = urllib.request.Request(BASE, data=data, headers={"Content-Type": "text/plain;charset=utf-8"})
+    try:
+        opener.open(req, timeout=timeout)
+        raise RuntimeError("no redirect")
+    except urllib.error.HTTPError as e:
+        loc = e.headers.get("Location")
+        if not loc:
+            raise
+        body = urllib.request.urlopen(loc, timeout=timeout).read().decode()
+    return json.loads(body)
+
+
 def rows_of(store=None):
     q = {"action": "list"}
     if store:
@@ -80,11 +110,21 @@ def rows_of(store=None):
 
 
 def main():
+    global TOKEN
     keep = "--keep" in sys.argv
+
+    print("■ 0. 로그인 (v8)")
+    ping = post_noauth({"action": "ping"})
+    check("ping 은 로그인 없이 된다", ping.get("ok") is True, str(ping.get("version")))
+    blocked = post_noauth({"action": "list"})
+    check("토큰 없는 list 차단", blocked.get("code") == "auth", str(blocked.get("code")))
+    TOKEN = rb_login(BASE)
+    check("토큰 받음", bool(TOKEN), "len=%d" % len(TOKEN))
+
     print("■ 1. 상태 확인")
     info = get({"action": "info"})
     check("info ok", info.get("ok") is True)
-    check("서버 v7 배포", info.get("version") == "v7", str(info.get("version")))
+    check("서버 v8 배포", info.get("version") == "v8", str(info.get("version")))
     check("제미나이 키 준비", info.get("gemini") == "ready", info.get("gemini"))
     check("시트 제목", info.get("sheetTitle") == "제이비지_영수증_장부_DB", info.get("sheetTitle"))
     check("사진 폴더 정보 없음(사진 저장 안 함)", "folderId" not in info and "folderName" not in info,
