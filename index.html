@@ -138,8 +138,9 @@
     width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 11px;font-size:14px;
   }
   .f input:focus,.f select:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(15,157,118,.12)}
-  /* 조회 탭 — 기간·지점만 남긴 세 칸 */
-  #viewList .list-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .f input::placeholder{color:#9aa6b5;font-weight:400}
+  /* 조회 탭 — 기간·지점·명칭/규격 검색 네 칸 */
+  #viewList .list-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
 
   /* ---------- 지출내역서 관리 (12줄) ---------- */
   .sheet-ctrl{gap:9px}
@@ -219,6 +220,7 @@
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
   .empty .ic{font-size:30px;display:block;margin-bottom:8px}
+  .empty .sub{display:block;font-size:12.5px;color:#8a96a6;margin-top:7px;line-height:1.6}
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#1c2431;color:#fff;
     padding:12px 18px;border-radius:12px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.2);
@@ -413,12 +415,15 @@
   <!-- ================= 조회 탭 ================= -->
   <section id="viewList" style="display:none">
     <div class="card">
-      <h2>조회 조건 <span class="hint">기간과 지점만 고르고 <b>🔍 조회</b> · 비우면 전체 기간</span></h2>
+      <h2>조회 조건 <span class="hint">기간·지점을 고르고, 찾을 자재 이름을 적고 <b>🔍 조회</b>(Enter) · 날짜를 비우면 전체 기간</span></h2>
       <div class="filters list-filters">
         <div class="f"><label for="fFrom">시작일</label><input type="date" id="fFrom"></div>
         <div class="f"><label for="fTo">종료일</label><input type="date" id="fTo"></div>
         <div class="f"><label for="fBranch">지점명</label>
           <select id="fBranch"><option value="">전체 지점</option></select>
+        </div>
+        <div class="f"><label for="fItem">명칭 · 규격 (구매자재)</label>
+          <input type="text" id="fItem" autocomplete="off" placeholder="예: 콘센트 · 차단기 · 20mm">
         </div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -518,6 +523,7 @@ var S = {
   saving: false,
   photos: [],        // {name, mime, dataUrl, base64, status:'ready'|'reading'|'done'|'empty'|'error', items, msg}
   listRows: [],
+  listTerm: '',      // 조회 탭 명칭·규격 검색어(화면에서 걸러낸 말 — 건수·합계·엑셀 모두 이걸로)
   shown: 0,          // 조회 표에 지금 그리고 있는 건수(3,000건대는 200건씩 늘려 그린다)
   pageSize: 200,
   busy: false
@@ -766,18 +772,33 @@ function fillBranchSelect(){
   sel.value = cur;
 }
 
+/* 명칭·규격(구매자재) 검색 — 기간·지점은 서버가 거르고, 이 말은 화면에서 거른다.
+   서버 필터는 영문 대소문자를 구분해서 'led'로는 'LED'를 못 찾기 때문에 여기서 맞춘다.
+   띄어 쓴 말은 모두 들어 있어야 한다(예: 'LED 20W'). */
+function filterByItem(rows, term){
+  var toks = String(term || '').toLowerCase().split(/\s+/).filter(function(t){ return t; });
+  if (!toks.length) return rows;
+  return rows.filter(function(r){
+    var hay = ((r.item || '') + ' ' + (r.spec || '')).toLowerCase();
+    for (var i = 0; i < toks.length; i++) { if (hay.indexOf(toks[i]) === -1) return false; }
+    return true;
+  });
+}
+
 function loadList(keepFilters, resetPage){
+  var term = ($('fItem') ? $('fItem').value : '').trim();
   var q = {
     action:'list',
     from: $('fFrom').value || '',
     to: $('fTo').value || '',
     branch: $('fBranch').value || ''
   };
+  S.listTerm = term;
   if (resetPage) S.shown = S.pageSize;
   $('listHint').textContent = '불러오는 중…';
   return api(q, 60000).then(function(res){
     if (!res || !res.ok) { $('listHint').textContent = ''; toast((res && res.error) || '조회하지 못했습니다.', true); return; }
-    S.listRows = res.rows || [];
+    S.listRows = filterByItem(res.rows || [], term);
     if (!S.shown) S.shown = S.pageSize;
     S.shown = Math.min(S.shown, S.listRows.length);
     renderList();
@@ -827,7 +848,9 @@ function renderList(){
   tb.innerHTML = '';
   var rows = S.listRows;
   $('listEmpty').style.display = rows.length ? 'none' : 'block';
-  if (!rows.length) $('listEmpty').innerHTML = '<span class="ic">📊</span>조건에 맞는 내역이 없습니다.';
+  if (!rows.length) $('listEmpty').innerHTML = S.listTerm
+    ? '<span class="ic">🔍</span>이 기간·지점에 <b>' + esc(S.listTerm) + '</b> 이(가) 들어간 명칭·규격 내역이 없습니다.' + '<span class="sub">기간을 넖혀 보거나, 다른 말로 찾아보세요. (예: 콘센트 · 차단기 · 20mm)</span>'
+    : '<span class="ic">📊</span>조건에 맞는 내역이 없습니다.';
   var sum = 0;
   rows.forEach(function(r){ if (typeof r.total === 'number') sum += r.total; });
   var shown = Math.min(rows.length, S.shown || S.pageSize);
@@ -838,7 +861,7 @@ function renderList(){
   $('sumCount').textContent = rows.length + ' 건';
   $('sumMoney').textContent = comma(sum) + ' 원';
   $('listHint').textContent = rows.length
-    ? (rows.length + '건 · 합계 ' + comma(sum) + '원' + (shown < rows.length ? ' · ' + comma(shown) + '건 표시 중' : ''))
+    ? (S.listTerm ? '‘' + S.listTerm + '’ 검색 · ' : '') + rows.length + '건 · 합계 ' + comma(sum) + '원' + (shown < rows.length ? ' · ' + comma(shown) + '건 표시 중' : '')
     : '';
   $('moreWrap').style.display = (shown < rows.length) ? 'flex' : 'none';
   $('btnMore').textContent = '▼ 더 보기 (' + comma(rows.length - shown) + '건 남음)';
@@ -1661,9 +1684,12 @@ function init(){
     if (dt && dt.files) Array.prototype.forEach.call(dt.files, addPhotoFile);
   });
 
-  // 조회 — 조건은 시작일·종료일·지점명뿐이다(거래처·명칭·초기화·내용 추가·기간 칩은 v6에서 뺐다)
+  // 조회 — 시작일·종료일·지점명 + 명칭·규격(구매자재) 검색
   $('btnSearch').onclick = function(){ loadList(true, true); };
   $('fBranch').onchange = function(){ loadList(true, true); };
+  $('fItem').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); loadList(true, true); }
+  });
   $('btnMore').onclick = function(){
     S.shown = Math.min((S.shown || S.pageSize) + S.pageSize * 2, S.listRows.length);
     renderList();
