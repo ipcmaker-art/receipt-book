@@ -106,6 +106,9 @@ def main():
     print(" 영수증 장부 v7 · 🏢 지점 관리 시험")
     print("=" * 70)
 
+    # 앞선 실행이 중간에 끊겼을 수 있으니 시험 흔적을 먼저 치운다
+    cleanup()
+
     start_info = info()
     start_rows = start_info.get("rows")
     start_branches = branches()
@@ -144,8 +147,10 @@ def main():
         check("지점 추가", r.get("ok") is True, json.dumps(r, ensure_ascii=False)[:150])
         check("지점 수 +1", r.get("total") == len(start_branches) + 1, str(r.get("total")))
         check("목록에 들어감", TMP1 in (r.get("branches") or []))
-        check("가나다순 유지", (r.get("branches") or []) == sorted(r.get("branches") or []),
-              str((r.get("branches") or [])[:3]))
+        # 서버는 가나다순(ko)으로 정렬한다 — 새 지점이 끼어도 기존 48곳의 순서는 그대로여야 한다
+        after = [x for x in (r.get("branches") or []) if x != TMP1]
+        check("기존 지점 순서 그대로(가나다순 유지)", after == start_branches,
+              str([x for x in (r.get("branches") or [])[:3]]))
         r, _ = api({"action": "addbranch", "name": TMP1})
         check("같은 이름은 거부", r.get("ok") is False and r.get("code") == "duplicate", str(r.get("code")))
         r, _ = api({"action": "addbranch", "name": "   "})

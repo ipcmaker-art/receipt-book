@@ -186,6 +186,36 @@
   .c-sspec{width:150px}.c-sunit{width:62px}.c-sqty{width:66px}.c-sprice{width:96px}
   .c-stotal{width:112px}.c-snote{width:140px}
 
+  /* ---------- 🏢 지점 관리 ---------- */
+  .br-add{gap:10px;align-items:stretch}
+  #newBranchName{
+    width:340px;max-width:100%;border:1px solid #cfd8e3;border-radius:10px;padding:11px 13px;
+    font-size:14.5px;background:#fff;
+  }
+  #newBranchName:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  .br-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .br-stats .stat{min-width:124px;flex:0 0 auto;padding:9px 14px;margin:0}
+  .br-stats .stat .v{font-size:17px}
+  table.branch-table{min-width:0;table-layout:fixed}
+  table.branch-table th{background:#eef2f7;font-size:12.5px;padding:10px 12px}
+  table.branch-table td{padding:9px 12px;font-size:14px}
+  table.branch-table td.bno{color:#8a96a6;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;background:#f7f9fc}
+  table.branch-table td.bname{font-weight:700;color:var(--navy)}
+  table.branch-table td.bcount{font-variant-numeric:tabular-nums;color:#48525f}
+  table.branch-table td.bcount .sum{display:block;font-size:11.5px;color:#8a96a6;margin-top:1px}
+  table.branch-table td.bact{text-align:right;white-space:nowrap}
+  table.branch-table tr.on-edit td{background:#f7fdfa}
+  .c-bno{width:64px}.c-bcount{width:170px}.c-bact{width:260px}
+  .br-rename{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .br-rename input[type=text]{
+    flex:1 1 220px;min-width:0;border:1px solid var(--emerald);border-radius:9px;padding:8px 11px;font-size:14px;font-weight:600;color:var(--navy);
+  }
+  .br-rename input[type=text]:focus{outline:none;box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  .br-rename label{font-size:12.5px;color:#48525f;display:inline-flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}
+  .br-rename label input{width:16px;height:16px;accent-color:var(--emerald)}
+  .br-rename .btn{padding:7px 12px;font-size:13px}
+  .br-note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.65}
+
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
   .empty .ic{font-size:30px;display:block;margin-bottom:8px}
@@ -285,6 +315,7 @@
       <button class="tab on" id="tabSheet" data-tab="sheet">📝 지출내역서 관리</button>
       <button class="tab" id="tabReg" data-tab="reg">📷 영수증 등록</button>
       <button class="tab" id="tabList" data-tab="list">📊 내역 조회 · 엑셀저장</button>
+      <button class="tab" id="tabBranch" data-tab="branch">🏢 지점 관리</button>
     </div>
   </div>
 </header>
@@ -418,6 +449,42 @@
       <div class="row" id="moreWrap" style="display:none;justify-content:center;margin-top:12px">
         <button class="btn" id="btnMore">▼ 더 보기</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= 🏢 지점 관리 탭 ================= -->
+  <section id="viewBranch" style="display:none">
+    <div class="card">
+      <h2>지점 추가 <span class="hint">새 지점명을 적고 <b>➕ 지점 추가</b>를 누르면 <b>📝 지출내역서 관리</b>의 지점명 칸과 <b>📊 내역 조회</b>의 지점 필터에 바로 나옵니다</span></h2>
+      <div class="row br-add">
+        <input id="newBranchName" type="text" maxlength="30" autocomplete="off" placeholder="새 지점명 (예: 월배점)">
+        <button class="btn green" id="btnBranchAdd">➕ 지점 추가</button>
+        <span class="spacer"></span>
+        <div class="br-stats">
+          <div class="stat"><div class="k">총 지점</div><div class="v" id="brTotal">0</div></div>
+          <div class="stat"><div class="k">등록된 내역</div><div class="v" id="brRows">0건</div></div>
+        </div>
+      </div>
+      <div class="br-note" id="brNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>지점 목록 <span class="hint">✏️ 이름 변경은 장부의 지점명도 함께 바꿀 수 있고, 🗑️ 삭제는 <b>지점 목록에서만</b> 지웁니다(지출내역은 그대로 남습니다)</span></h2>
+      <div class="tbl-wrap">
+        <table id="branchTable" class="branch-table">
+          <thead>
+            <tr>
+              <th class="c-bno" scope="col">#</th>
+              <th scope="col">지점명</th>
+              <th class="c-bcount num" scope="col">등록된 내역</th>
+              <th class="c-bact" scope="col">관리</th>
+            </tr>
+          </thead>
+          <tbody id="branchBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="branchEmpty" style="display:none"><span class="ic">🏢</span>지점 목록을 불러오는 중입니다.</div>
+      <div class="br-note" id="branchFoot"></div>
     </div>
   </section>
 </div>
@@ -1224,6 +1291,206 @@ function ledgerSave(force){
   });
 }
 
+/* -------------------------------------------------------------- 🏢 지점 관리 */
+/* 지점 목록은 지점 탭(구글 시트 '지점')이 원본이다.
+   추가·이름 변경·삭제하면 S.branchList 를 다시 받아
+   📝 지출내역서 관리의 지점명 칸과 📊 내역 조회의 지점 필터에 바로 반영한다.
+   · 이름 변경: '기존 지출내역의 지점명도 함께 변경'(기본 체크)하면 장부 행도 바꾼다
+   · 삭제: 지점 목록에서만 지운다(지출내역 행은 그대로 둔다) */
+var BR = { counts: {}, sums: {}, rows: 0, money: 0, noBranch: 0, editing: -1, busy: false, loaded: false };
+
+function koSort(a, b){ return String(a).localeCompare(String(b), 'ko'); }
+
+/* 서버에서 받은 지점 목록을 화면 곳곳(기본 지점·표 셀렉트·조회 필터·수정 datalist)에 반영 */
+function applyBranchList(list){
+  S.branchList = (list || []).slice().sort(koSort);
+  var d = $('branches');
+  if (d) {
+    d.innerHTML = '';
+    S.branchList.forEach(function(b){ var o = document.createElement('option'); o.value = b; d.appendChild(o); });
+  }
+  LEDGER_OPTS = null;              // 지점명 <option> 캐시를 버리고 다시 만든다
+  fillSheetBranch();               // 기본 지점 + 표의 지점명 칸
+  fillBranchSelect();              // 내역 조회의 지점 필터
+}
+
+function brRefresh(){
+  return api({action:'branchcounts'}, 90000).then(function(res){
+    if (!res || !res.ok) { toast((res && res.error) || '지점 정보를 불러오지 못했습니다.', true); renderBranchTable(); return; }
+    BR.counts = res.counts || {};
+    BR.sums = res.sums || {};
+    BR.rows = res.total || 0;
+    BR.money = res.money || 0;
+    BR.noBranch = res.noBranch || 0;
+    BR.loaded = true;
+    if (res.branches && res.branches.length) applyBranchList(res.branches);
+    renderBranchTable();
+  }).catch(function(e){
+    toast(e.message || '지점 정보를 불러오지 못했습니다.', true);
+    renderBranchTable();
+  });
+}
+
+function renderBranchTable(){
+  var tb = $('branchBody');
+  if (!tb) return;
+  var empty = $('branchEmpty');
+  tb.innerHTML = '';
+  $('brTotal').textContent = S.branchList.length + '곳';
+  $('brRows').textContent = comma(BR.rows) + '건';
+  $('brNote').innerHTML = BR.loaded
+    ? ('장부 전체 <b>' + comma(BR.rows) + '건</b> · <b>' + comma(BR.money) + '원</b>'
+       + (BR.noBranch ? ' · 지점 없는 줄 <b>' + comma(BR.noBranch) + '건</b>' : '')
+       + ' · 지점을 추가·이름 변경·삭제하면 <b>📝 지출내역서 관리</b>의 지점명 칸과 <b>📊 내역 조회</b> 필터가 바로 따라갑니다.')
+    : '지점별 등록 건수를 불러오는 중입니다…';
+  $('branchFoot').innerHTML = '· <b>✏️ 이름 변경</b>: 지점 목록의 이름을 바꿉니다. <b>기존 지출내역의 지점명도 함께 변경</b>을 체크하면 장부의 그 지점 행들이 한꺼번에 새 이름으로 바뀝니다(체크를 풀면 목록 이름만 바뀝니다).<br>'
+    + '· <b>🗑️ 삭제</b>: 그 지점을 목록에서만 지웁니다. 그 지점으로 등록된 지출내역은 <b>지우지 않고 그대로</b> 남습니다(내역의 지점명도 그대로).';
+
+  if (!S.branchList.length) {
+    if (empty) { empty.style.display = 'block'; empty.innerHTML = '<span class="ic">🏢</span>지점 목록이 비어 있습니다. 위에서 새 지점을 추가해 주세요.'; }
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+
+  var frag = document.createDocumentFragment();
+  S.branchList.forEach(function(name, i){
+    var tr = document.createElement('tr');
+
+    if (i === BR.editing) {
+      tr.className = 'on-edit';
+      tr.appendChild(el('td', 'bno', String(i + 1)));
+      var tdE = el('td', ''); tdE.colSpan = 3;
+      var wrap = el('div', 'br-rename');
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.id = 'brRenameInput'; inp.maxLength = 30; inp.value = name;
+      inp.setAttribute('aria-label', '새 지점명 (지금: ' + name + ')');
+      inp.onkeydown = function(ev){
+        if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); branchDoRename(name); }
+        else if (ev.key === 'Escape') { BR.editing = -1; renderBranchTable(); }
+      };
+      wrap.appendChild(inp);
+      var lab = document.createElement('label');
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.id = 'brRenameRows'; chk.checked = true;
+      lab.appendChild(chk);
+      lab.appendChild(document.createTextNode('기존 지출내역의 지점명도 함께 변경'));
+      wrap.appendChild(lab);
+      var bSave = el('button', 'btn sm green', '💾 저장');
+      bSave.onclick = function(){ branchDoRename(name); };
+      var bCancel = el('button', 'btn sm', '취소');
+      bCancel.onclick = function(){ BR.editing = -1; renderBranchTable(); };
+      wrap.appendChild(bSave); wrap.appendChild(bCancel);
+      tdE.appendChild(wrap);
+      tr.appendChild(tdE);
+      frag.appendChild(tr);
+      return;
+    }
+
+    tr.appendChild(el('td', 'bno', String(i + 1)));
+    tr.appendChild(el('td', 'bname', name));
+
+    var cnt = BR.counts[name] || 0;
+    var tdC = el('td', 'bcount', comma(cnt) + '건');
+    if (BR.sums[name]) tdC.appendChild(el('span', 'sum', comma(BR.sums[name]) + '원'));
+    if (!cnt) tdC.style.color = '#a6b0bd';
+    tr.appendChild(tdC);
+
+    var tdA = el('td', 'bact');
+    var bR = el('button', 'btn sm', '✏️ 이름 변경');
+    bR.onclick = function(){ BR.editing = i; renderBranchTable();
+      var el2 = $('brRenameInput'); if (el2) { el2.focus(); el2.select(); } };
+    var bD = el('button', 'btn sm', '🗑️ 삭제');
+    bD.style.marginLeft = '4px'; bD.style.color = 'var(--danger)';
+    bD.onclick = function(){ branchDelete(name); };
+    tdA.appendChild(bR); tdA.appendChild(bD);
+    tr.appendChild(tdA);
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+}
+
+function branchAdd(){
+  if (BR.busy) return;
+  var box = $('newBranchName');
+  var name = (box.value || '').trim();
+  if (!name) { toast('새 지점명을 적어 주세요.', true); box.focus(); return; }
+  if (S.branchList.indexOf(name) > -1) { toast('이미 있는 지점입니다: ' + name, true); box.select(); return; }
+  BR.busy = true;
+  $('btnBranchAdd').disabled = true;
+  loading(true, '지점 추가 중…', name);
+  api({action:'addbranch', name:name}, 120000).then(function(res){
+    loading(false); BR.busy = false; $('btnBranchAdd').disabled = false;
+    if (!res || !res.ok) { toast((res && res.error) || '지점을 추가하지 못했습니다.', true); return; }
+    box.value = '';
+    if (BR.counts[name] == null) BR.counts[name] = 0;
+    applyBranchList(res.branches || S.branchList.concat([name]));
+    BR.editing = -1;
+    renderBranchTable();
+    toast('지점을 추가했습니다: ' + name);
+    box.focus();
+  }).catch(function(e){
+    loading(false); BR.busy = false; $('btnBranchAdd').disabled = false;
+    toast(e.message || '지점을 추가하지 못했습니다.', true);
+  });
+}
+
+function branchDoRename(oldName){
+  if (BR.busy) return;
+  var inp = $('brRenameInput');
+  var chk = $('brRenameRows');
+  var newName = (inp ? inp.value : '').trim();
+  var alsoRows = chk ? !!chk.checked : true;
+  if (!newName) { toast('새 지점명을 적어 주세요.', true); if (inp) inp.focus(); return; }
+  if (newName === oldName) { toast('지금 이름과 같습니다.', true); if (inp) inp.focus(); return; }
+  if (S.branchList.indexOf(newName) > -1) { toast('이미 있는 지점명입니다: ' + newName, true); if (inp) inp.focus(); return; }
+  BR.busy = true;
+  loading(true, alsoRows ? '지점 이름과 장부의 지점명을 바꾸는 중…' : '지점 이름을 바꾸는 중…', oldName + ' → ' + newName);
+  api({action:'renamebranch', oldName: oldName, newName: newName, updateRows: alsoRows}, 240000).then(function(res){
+    loading(false); BR.busy = false;
+    if (!res || !res.ok) { toast((res && res.error) || '이름을 바꾸지 못했습니다.', true); return; }
+    var n = res.updatedRows || 0;
+    // 지출내역서 표에 이미 들어 있던 지점명도 새 이름으로
+    if (n) S.ledger.forEach(function(r){ if (r.branch === oldName) r.branch = newName; });
+    if (BR.counts[oldName] != null) {
+      BR.counts[newName] = (BR.counts[newName] || 0) + BR.counts[oldName];
+      delete BR.counts[oldName];
+      BR.sums[newName] = (BR.sums[newName] || 0) + (BR.sums[oldName] || 0);
+      delete BR.sums[oldName];
+    }
+    BR.editing = -1;
+    applyBranchList(res.branches || []);
+    BR.editing = -1;
+    renderBranchTable();
+    toast('이름을 바꿨습니다: ' + oldName + ' → ' + newName + (n ? ' · 지출내역 ' + comma(n) + '건도 함께 바꿨습니다' : ' (지출내역은 그대로)'));
+  }).catch(function(e){
+    loading(false); BR.busy = false;
+    toast(e.message || '이름을 바꾸지 못했습니다.', true);
+  });
+}
+
+function branchDelete(name){
+  if (BR.busy) return;
+  var used = BR.counts[name] || 0;
+  var msg = used
+    ? '「' + name + '」 지점을 목록에서 지울까요?\n\n· 이 지점을 쓰는 지출내역이 ' + comma(used) + '건 있습니다.\n· 지점 목록에서만 지우고, 지출내역은 지우지 않고 그대로 남깁니다.\n· 남은 내역의 지점명은 「' + name + '」으로 표시됩니다.'
+    : '「' + name + '」 지점을 목록에서 지울까요?\n\n지출내역이 없는 지점입니다. (지점 목록에서만 지웁니다)';
+  if (!confirm(msg)) return;
+  BR.busy = true;
+  loading(true, '지점 삭제 중…', name);
+  api({action:'deletebranch', name:name, force:true}, 120000).then(function(res){
+    loading(false); BR.busy = false;
+    if (!res || !res.ok) { toast((res && res.error) || '지점을 지우지 못했습니다.', true); return; }
+    delete BR.counts[name]; delete BR.sums[name];
+    BR.editing = -1;
+    applyBranchList(res.branches || []);
+    BR.editing = -1;
+    renderBranchTable();
+    toast('「' + name + '」 지점을 목록에서 지웠습니다' + (res.usedRows ? ' · 지출내역 ' + comma(res.usedRows) + '건은 그대로 남아 있습니다' : ''));
+  }).catch(function(e){
+    loading(false); BR.busy = false;
+    toast(e.message || '지점을 지우지 못했습니다.', true);
+  });
+}
+
 /* -------------------------------------------------------------- 엑셀 저장 */
 var XLSX_HEAD = ['날짜','지점명','거래처','명칭','규격','단위','수량','금액','합계금액','비고'];
 var XLSX_COLS = [{wch:11},{wch:12},{wch:22},{wch:28},{wch:16},{wch:7},{wch:8},{wch:11},{wch:12},{wch:22}];
@@ -1301,10 +1568,13 @@ function switchTab(name){
   $('tabSheet').className = 'tab' + (name === 'sheet' ? ' on' : '');
   $('tabReg').className = 'tab' + (name === 'reg' ? ' on' : '');
   $('tabList').className = 'tab' + (name === 'list' ? ' on' : '');
+  $('tabBranch').className = 'tab' + (name === 'branch' ? ' on' : '');
   $('viewSheet').style.display = name === 'sheet' ? '' : 'none';
   $('viewReg').style.display = name === 'reg' ? '' : 'none';
   $('viewList').style.display = name === 'list' ? '' : 'none';
+  $('viewBranch').style.display = name === 'branch' ? '' : 'none';
   if (name === 'list') loadList(true, true);
+  if (name === 'branch') { renderBranchTable(); brRefresh(); }
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
@@ -1336,6 +1606,13 @@ function init(){
   $('tabSheet').onclick = function(){ switchTab('sheet'); };
   $('tabReg').onclick = function(){ switchTab('reg'); };
   $('tabList').onclick = function(){ switchTab('list'); };
+  $('tabBranch').onclick = function(){ switchTab('branch'); };
+
+  // 지점 관리
+  $('btnBranchAdd').onclick = branchAdd;
+  $('newBranchName').onkeydown = function(ev){
+    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); branchAdd(); }
+  };
 
   // 지출내역서 관리 (저장 버튼은 표 아래 오른쪽 하나)
   $('btnSheetSave2').onclick = function(){ ledgerSave(false); };
