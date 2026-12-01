@@ -217,6 +217,81 @@
   .br-rename .btn{padding:7px 12px;font-size:13px}
   .br-note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.65}
 
+  /* ---------- 🔐 로그인 (v8) ---------- */
+  #appRoot[hidden]{display:none}
+  .login-screen{
+    position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+    padding:24px; background:linear-gradient(160deg,#eaf1fa 0%,#f7f9fc 45%,#eef2f7 100%);
+  }
+  .login-screen[hidden]{display:none}
+  .login-card{
+    width:100%; max-width:392px; background:#fff; border:1px solid var(--line); border-radius:20px;
+    padding:34px 30px 26px; box-shadow:0 18px 44px rgba(23,58,94,.14); text-align:center;
+  }
+  .login-logo{
+    width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--navy),var(--navy-2));
+    color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;
+  }
+  .login-card h1{font-size:21px;margin:0 0 6px;letter-spacing:-.3px;color:var(--navy)}
+  .login-sub{font-size:12.5px;color:var(--muted);margin:0 0 22px}
+  .login-label{display:block;text-align:left;font-size:12.5px;font-weight:700;color:#48525f;margin:0 0 6px}
+  .login-input{width:100%;border:1px solid #cfd8e3;border-radius:12px;padding:13px 14px;font-size:16px}
+  .login-input:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(15,157,118,.14)}
+  .login-btn{width:100%;margin-top:12px;border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:700;font-size:15.5px;padding:14px}
+  .login-btn:hover{background:var(--navy-2)}
+  .login-btn:disabled{opacity:.55;cursor:not-allowed}
+  .login-error{
+    margin-top:12px;font-size:12.5px;font-weight:700;color:#b42318;background:#fef3f2;
+    border:1px solid #fecdca;border-radius:10px;padding:9px 11px;text-align:left;line-height:1.45;
+  }
+  .login-error[hidden]{display:none}
+  .login-foot{font-size:11.5px;color:#98a2b3;margin:18px 0 0;line-height:1.55}
+
+  /* 로그인한 사람 · 로그아웃 */
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .top-right[hidden]{display:none}
+  .who-name{font-size:13px;font-weight:800;color:#fff}
+  .role-pill{
+    font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;
+    background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.28);
+  }
+  .top-btn{
+    border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.10);color:#fff;
+    border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;
+  }
+  .top-btn:hover{background:rgba(255,255,255,.22)}
+  .top-btn[hidden]{display:none}
+
+  /* 👥 계정 관리 창 (최고관리자) */
+  .modal{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,30,45,.42)}
+  .modal[hidden]{display:none}
+  .modal-card{
+    width:100%;max-width:640px;max-height:88vh;overflow:auto;background:#fff;border-radius:18px;
+    padding:20px 22px 22px;box-shadow:0 20px 50px rgba(16,26,44,.26);
+  }
+  .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .modal-head h2{font-size:17px;margin:0;font-weight:800;color:var(--navy)}
+  .modal-close{margin-left:auto;border:0;background:#f1f4f8;color:#4b5563;width:34px;height:34px;border-radius:10px;font-size:15px}
+  .modal-close:hover{background:#e6ebf2}
+  .staff-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .staff-form .f{display:flex;flex-direction:column}
+  .staff-form .f label{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .staff-form input,.staff-form select{border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:14px;background:#fff}
+  .staff-form input:focus,.staff-form select:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  .staff-form .f-full{grid-column:1/-1}
+  .staff-err{margin-top:10px;font-size:12.5px;font-weight:700;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:10px;padding:8px 10px;line-height:1.45}
+  .staff-err[hidden]{display:none}
+  .staff-policy{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+  .staff-list{margin-top:14px;border-top:1px dashed #dbe3ec;padding-top:12px}
+  .staff-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #f0f3f7;font-size:13.5px}
+  .staff-row:last-child{border-bottom:0}
+  .staff-row .nm{font-weight:800;color:var(--navy);min-width:96px}
+  .staff-row .rl{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--emerald-soft);color:#0a7a5c}
+  .staff-row .rl.admin{background:#eef4ff;color:#1d4ed8}
+  .staff-row .rl.staff{background:#f1f4f8;color:#4b5563}
+  .staff-row .dt{font-size:11.5px;color:#98a2b3;margin-left:auto}
+  .staff-row .btn{padding:6px 10px;font-size:12.5px;border-radius:8px}
+
   /* ---------- misc ---------- */
   .empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13.5px}
   .empty .ic{font-size:30px;display:block;margin-bottom:8px}
@@ -242,6 +317,11 @@
   @media (max-width:640px){
     body{font-size:14.5px}
     .brand h1{font-size:17px}
+    .brand{flex-wrap:wrap}
+    .top-right{margin-left:0;width:100%;justify-content:flex-end;margin-top:10px}
+    .who-name{font-size:12.5px}
+    .staff-form{grid-template-columns:1fr}
+    .login-card{padding:28px 20px 22px}
     .tab{font-size:13.5px;padding:12px 6px}
     .card{padding:13px;border-radius:14px}
     .drop{padding:24px 12px}
@@ -314,6 +394,22 @@
 </head>
 <body>
 
+<!-- 🔐 첫 화면 로그인 — 직원 시트에 등록한 비밀번호만 들어갈 수 있다 -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">🧾</div>
+    <h1>영수증 장부</h1>
+    <p class="login-sub">(주)제이비지종합건설 시설유지보수사업부</p>
+    <label class="login-label" for="loginPw">비밀번호</label>
+    <input id="loginPw" class="login-input" type="password" maxlength="40" autocomplete="current-password"
+           placeholder="비밀번호를 입력하세요" aria-label="비밀번호">
+    <button type="button" class="login-btn" id="loginBtn">로그인</button>
+    <div class="login-error" id="loginError" hidden></div>
+    <p class="login-foot">등록된 비밀번호만 들어갈 수 있습니다.<br>비밀번호는 관리자에게 문의하세요. (5번 틀리면 10분 잠깁니다)</p>
+  </div>
+</div>
+
+<div id="appRoot" hidden>
 <header class="top">
   <div class="top-in">
     <div class="brand">
@@ -321,6 +417,12 @@
       <div>
         <h1>영수증 장부</h1>
         <p>장보고식자재마트 · 영수증 인식 · 조회 · 엑셀 저장</p>
+      </div>
+      <div class="top-right" id="whoBar" hidden>
+        <span class="who-name" id="whoName"></span>
+        <span class="role-pill" id="whoRole"></span>
+        <button type="button" class="top-btn" id="btnStaff" hidden>👥 계정 관리</button>
+        <button type="button" class="top-btn" id="btnLogout">로그아웃</button>
       </div>
     </div>
     <div class="tabs">
@@ -503,6 +605,49 @@
     </div>
   </section>
 </div>
+</div><!-- /appRoot -->
+
+<!-- 👥 계정 관리 (최고관리자만) -->
+<div class="modal" id="staffModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
+    <div class="modal-head">
+      <h2 id="staffTitle">👥 계정 관리</h2>
+      <button type="button" class="modal-close" id="staffClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="staff-policy" id="staffMode">이 앱에 로그인할 계정입니다. 여기에 등록된 비밀번호만 들어갈 수 있습니다.</div>
+    <div class="staff-form">
+      <div class="f">
+        <label for="stPw">비밀번호</label>
+        <input type="text" id="stPw" maxlength="40" autocomplete="new-password" placeholder="예: chunmok!26">
+      </div>
+      <div class="f">
+        <label for="stName">이름</label>
+        <input type="text" id="stName" maxlength="30" placeholder="예: 손춘목">
+      </div>
+      <div class="f">
+        <label for="stRole">권한</label>
+        <select id="stRole">
+          <option value="직원" selected>직원</option>
+          <option value="관리자">관리자</option>
+          <option value="최고관리자">최고관리자</option>
+        </select>
+      </div>
+      <div class="f">
+        <label>&nbsp;</label>
+        <button type="button" class="btn green" id="stSave">➕ 계정 추가</button>
+      </div>
+      <div class="f f-full" id="stCancelWrap" hidden>
+        <label>&nbsp;</label>
+        <button type="button" class="btn ghost" id="stCancel">수정 취소</button>
+      </div>
+    </div>
+    <div class="staff-err" id="stErr" hidden></div>
+    <div class="staff-policy">
+      비밀번호는 <b>영문 · 숫자 · 특수문자 세 가지가 모두</b> 들어간 <b>4자 이상</b>이어야 합니다(대소문자를 구분합니다).
+    </div>
+    <div class="staff-list" id="stList"></div>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 <div class="loading" id="loading"><div class="box"><div class="spin"></div><div class="t" id="loadT">처리 중…</div><div class="s" id="loadS"></div></div></div>
@@ -510,12 +655,17 @@
 <script src="xlsx.full.min.js"></script>
 <script>
 /* =========================================================================
-   영수증 장부 — 화면 (v2)
+   영수증 장부 — 화면 (v8)
+   · 🔐 첫 화면은 비밀번호 로그인입니다 — 직원 시트에 등록된 비밀번호만 들어옵니다.
    · 사진은 올려 두기만 하고, [🔍 인식 시작]을 눌러야 읽습니다
    · 거래시간(영수증시간)을 함께 읽어 같은 날짜·시간·상호 영수증의 이중등록을 막습니다
    · 엑셀은 [전체내역] + 지점별 시트로 나눠 저장합니다
    ========================================================================= */
 var API = 'https://script.google.com/macros/s/AKfycbxVxHMSTplD47d9Xu9rLmB3Mfks5ZCAfaXvynctgDqapIfCiW0G_36ezOMjUttr5iIh/exec';
+
+/* 🔐 로그인 세션 — 토큰은 이 브라우저(localStorage)에만 두고, 서버를 부를 때마다 같이 보낸다. */
+var LS_SESSION = 'rb_session_v8';
+var AUTH = { token: '', name: '', role: '' };
 
 var S = {
   branchList: [],
@@ -526,7 +676,8 @@ var S = {
   listTerm: '',      // 조회 탭 명칭·규격 검색어(화면에서 걸러낸 말 — 건수·합계·엑셀 모두 이걸로)
   shown: 0,          // 조회 표에 지금 그리고 있는 건수(3,000건대는 200건씩 늘려 그린다)
   pageSize: 200,
-  busy: false
+  busy: false,
+  bound: false      // 로그인 뒤 화면 연결(버튼·지점 목록)을 한 번만 건다
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -585,14 +736,18 @@ function normTime(v){
   return '';
 }
 
-/* 서버 호출 — text/plain 으로 보내 CORS 사전요청을 피한다. */
+/* 서버 호출 — text/plain 으로 보내 CORS 사전요청을 피한다. 토큰은 자동으로 붙는다. */
 function api(payload, timeoutMs){
+  var body = {};
+  if (payload) { for (var k in payload) body[k] = payload[k]; }
+  var action = String(body.action || '').toLowerCase();
+  if (AUTH.token && action !== 'login' && !body.token) body.token = AUTH.token;
   var ctrl = ('AbortController' in window) ? new AbortController() : null;
   var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, timeoutMs || 120000);
   return fetch(API, {
     method: 'POST',
     headers: {'Content-Type': 'text/plain;charset=utf-8'},
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
     redirect: 'follow',
     signal: ctrl ? ctrl.signal : undefined
   }).then(function(r){ return r.text(); }).then(function(txt){
@@ -600,6 +755,10 @@ function api(payload, timeoutMs){
     var data;
     try { data = JSON.parse(txt); }
     catch (e) { throw new Error('서버 응답을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+    // 세션이 끊겼다는 답(auth)일 때만 로그인 창으로 돌린다 — 통신 오류로는 건드리지 않는다.
+    if (data && data.ok === false && data.code === 'auth' && action !== 'login' && action !== 'session') {
+      onSessionExpired(data.error);
+    }
     return data;
   }).catch(function(e){
     clearTimeout(timer);
@@ -1619,7 +1778,267 @@ function setThisMonthRange(){
   loadList(true, true);
 }
 
+/* ---------------------------------------------------------------- 🔐 로그인 */
+function authToken(){ return AUTH.token || ''; }
+function isSuperAdmin(){ return AUTH.role === '최고관리자'; }
+
+function renderWho(){
+  var bar = $('whoBar');
+  if (!bar) return;
+  bar.hidden = !authToken();
+  $('whoName').textContent = AUTH.name ? (AUTH.name + ' 님') : '';
+  $('whoRole').textContent = AUTH.role || '';
+  $('btnStaff').hidden = !isSuperAdmin();
+}
+
+function saveSession(res){
+  AUTH.token = (res && res.token) || '';
+  AUTH.name = (res && res.name) || '';
+  AUTH.role = (res && res.role) || '직원';
+  try { localStorage.setItem(LS_SESSION, JSON.stringify({token: AUTH.token, name: AUTH.name, role: AUTH.role})); } catch(e){}
+  renderWho();
+}
+
+function loadSession(){
+  try {
+    var raw = localStorage.getItem(LS_SESSION);
+    if (!raw) return false;
+    var o = JSON.parse(raw);
+    if (!o || !o.token) return false;
+    AUTH.token = o.token;
+    AUTH.name = o.name || '';
+    AUTH.role = o.role || '직원';
+    return true;
+  } catch(e){ return false; }
+}
+
+function clearSession(){
+  AUTH.token = ''; AUTH.name = ''; AUTH.role = '';
+  try { localStorage.removeItem(LS_SESSION); } catch(e){}
+}
+
+function loginError(msg){
+  var box = $('loginError');
+  box.hidden = !msg;
+  box.textContent = msg || '';
+}
+
+function showLogin(msg){
+  $('appRoot').hidden = true;
+  $('loginScreen').hidden = false;
+  $('loginPw').value = '';
+  loginError(msg || '');
+  renderWho();
+  try { $('loginPw').focus(); } catch(e){}
+}
+
+function doLogin(){
+  var btn = $('loginBtn');
+  if (btn.disabled) return;
+  var pw = String($('loginPw').value || '').trim();
+  if (!pw) { loginError('비밀번호를 입력해 주세요.'); try { $('loginPw').focus(); } catch(e){} return; }
+  btn.disabled = true;
+  loginError('');
+  api({action:'login', password: pw}, 45000).then(function(res){
+    btn.disabled = false;
+    if (!res || res.ok === false) {
+      loginError((res && res.error) || '로그인하지 못했습니다.');
+      try { $('loginPw').select(); } catch(e){}
+      return;
+    }
+    saveSession(res);
+    startApp();
+    toast((AUTH.name || '') + ' 님 (' + AUTH.role + ') 로그인했습니다.');
+  }).catch(function(err){
+    btn.disabled = false;
+    loginError((err && err.message) || '로그인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  });
+}
+
+function doLogout(){
+  if (typeof confirm === 'function' && !confirm('로그아웃할까요?')) return;
+  var tok = AUTH.token;
+  clearSession();
+  api({action:'logout', token: tok}, 20000).catch(function(){});
+  showLogin('');
+  toast('로그아웃했습니다.');
+}
+
+/** 서버가 '로그인이 필요합니다'라고 했을 때만 세션을 지우고 로그인 창으로 돌린다. */
+function onSessionExpired(msg){
+  if ($('loginScreen').hidden === false) return;
+  clearSession();
+  showLogin(msg || '로그인이 풀렸습니다. 비밀번호로 다시 로그인해 주세요.');
+}
+
+/* ------------------------------------------------------------- 👥 계정 관리 */
+var ST = { editing: null };
+
+function stErr(msg){
+  var e = $('stErr');
+  e.hidden = !msg;
+  e.textContent = msg || '';
+}
+
+/** 비밀번호 정책 — 서버와 같은 규칙(영문·숫자·특수문자 3종류, 4자 이상) */
+function passwordPolicyError(pw){
+  var s = String(pw == null ? '' : pw).trim();
+  if (!s) return '비밀번호를 넣어 주세요.';
+  if (s.length < 4) return '비밀번호는 4자 이상으로 넣어 주세요.';
+  if (s.length > 40) return '비밀번호는 40자까지 됩니다.';
+  if (/\s/.test(s)) return '비밀번호에는 빈칸을 넣을 수 없습니다.';
+  if (!/[A-Za-z]/.test(s)) return '비밀번호에 영문자를 넣어 주세요. (영문·숫자·특수문자 3가지가 모두 필요합니다)';
+  if (!/[0-9]/.test(s)) return '비밀번호에 숫자를 넣어 주세요. (영문·숫자·특수문자 3가지가 모두 필요합니다)';
+  if (!/[^A-Za-z0-9]/.test(s)) return '비밀번호에 특수문자(!@#$ 등)를 넣어 주세요. (영문·숫자·특수문자 3가지가 모두 필요합니다)';
+  return '';
+}
+
+function stReset(){
+  ST.editing = null;
+  $('stPw').value = '';
+  $('stName').value = '';
+  $('stRole').value = '직원';
+  $('stSave').textContent = '➕ 계정 추가';
+  $('stCancelWrap').hidden = true;
+  $('staffMode').textContent = '이 앱에 로그인할 계정입니다. 여기에 등록된 비밀번호만 들어갈 수 있습니다.';
+  stErr('');
+}
+
+function openStaff(){
+  if (!isSuperAdmin()) { toast('계정 관리는 최고관리자만 할 수 있습니다.', true); return; }
+  stReset();
+  $('stList').innerHTML = '<div class="staff-policy">계정 목록을 불러오는 중입니다…</div>';
+  $('staffModal').hidden = false;
+  loadStaff();
+}
+
+function closeStaff(){
+  $('staffModal').hidden = true;
+  stReset();
+}
+
+function loadStaff(){
+  api({action:'stafflist'}, 45000).then(function(res){
+    if (!res || res.ok === false) { stErr((res && res.error) || '계정 목록을 불러오지 못했습니다.'); return; }
+    renderStaff(res.staff || []);
+  }).catch(function(e){ stErr((e && e.message) || '계정 목록을 불러오지 못했습니다.'); });
+}
+
+function renderStaff(list){
+  var box = $('stList');
+  box.innerHTML = '';
+  if (!list.length) {
+    box.innerHTML = '<div class="staff-policy">등록된 계정이 없습니다. 위에서 첫 계정을 추가하세요.</div>';
+    return;
+  }
+  list.forEach(function(row){
+    var d = el('div', 'staff-row');
+    d.appendChild(el('span', 'nm', row.name || '(이름없음)'));
+    var cls = row.role === '최고관리자' ? '' : (row.role === '관리자' ? 'admin' : 'staff');
+    d.appendChild(el('span', 'rl' + (cls ? ' ' + cls : ''), row.role || '직원'));
+    d.appendChild(el('span', 'dt', row.createdAt || ''));
+    var ed = el('button', 'btn sm', '✏️ 수정');
+    ed.type = 'button';
+    ed.onclick = function(){ stEdit(row); };
+    d.appendChild(ed);
+    if (row.name !== AUTH.name) {
+      var del = el('button', 'btn sm ghost', '🗑️');
+      del.type = 'button';
+      del.title = '이 계정 지우기';
+      del.onclick = function(){ stDelete(row); };
+      d.appendChild(del);
+    }
+    box.appendChild(d);
+  });
+}
+
+function stEdit(row){
+  ST.editing = row;
+  $('stPw').value = '';              // 비밀번호는 보여 주지 않는다 — 바꿀 때만 새로 적는다
+  $('stName').value = row.name || '';
+  $('stRole').value = row.role || '직원';
+  $('stSave').textContent = '💾 수정 저장';
+  $('stCancelWrap').hidden = false;
+  $('staffMode').textContent = (row.name || '') + ' 계정을 고치는 중입니다. 비밀번호는 바꿀 때만 적으세요.';
+  stErr('');
+  try { $('stPw').focus(); } catch(e){}
+}
+
+function stSave(){
+  if (!isSuperAdmin()) { toast('계정 관리는 최고관리자만 할 수 있습니다.', true); return; }
+  var pw = String($('stPw').value || '').trim();
+  var name = String($('stName').value || '').trim();
+  var role = $('stRole').value;
+  var msg = passwordPolicyError(pw);       // 🔐 프런트 검사(서버도 같은 규칙으로 다시 본다)
+  if (msg) { stErr(msg); return; }
+  if (!name) { stErr('이름을 넣어 주세요.'); return; }
+  stErr('');
+  var body = { action:'savestaff', password: pw, name: name, role: role };
+  if (ST.editing) { body.row = ST.editing.row; body.originalName = ST.editing.name; }
+  api(body, 45000).then(function(res){
+    if (!res || res.ok === false) { stErr((res && res.error) || '저장하지 못했습니다.'); return; }
+    toast(res.updated ? (res.name + ' 계정을 고쳤습니다.') : (res.name + ' 계정을 추가했습니다.'));
+    stReset();
+    loadStaff();
+  }).catch(function(e){ stErr((e && e.message) || '저장하지 못했습니다.'); });
+}
+
+function stDelete(row){
+  var ask = (row.name || '') + ' 계정을 지울까요?\n\n지운 비밀번호로는 더 이상 로그인할 수 없습니다.';
+  if (typeof confirm === 'function' && !confirm(ask)) return;
+  api({action:'deletestaff', row: row.row, name: row.name}, 45000).then(function(res){
+    if (!res || res.ok === false) { stErr((res && res.error) || '지우지 못했습니다.'); return; }
+    toast((res.name || '') + ' 계정을 지웠습니다.');
+    stReset();
+    loadStaff();
+  }).catch(function(e){ stErr((e && e.message) || '지우지 못했습니다.'); });
+}
+
+/* ---------------------------------------------------------------- 앱 시작 */
+function startApp(){
+  $('loginScreen').hidden = true;
+  $('appRoot').hidden = false;
+  renderWho();
+  if (S.bound) return;
+  S.bound = true;
+  bindApp();
+}
+
 function init(){
+  // 🔐 로그인 화면
+  $('loginBtn').onclick = doLogin;
+  $('loginPw').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); doLogin(); }
+  });
+  $('btnLogout').onclick = doLogout;
+  $('btnStaff').onclick = openStaff;
+  $('staffClose').onclick = closeStaff;
+  $('stSave').onclick = stSave;
+  $('stCancel').onclick = stReset;
+  $('staffModal').addEventListener('click', function(e){
+    if (e.target === $('staffModal')) closeStaff();
+  });
+
+  if (!loadSession()) { showLogin(''); return; }
+
+  // 저장된 세션으로 먼저 연다(첫 화면이 바로 뜨게). 서버 확인은 뒤에서 한다.
+  startApp();
+  api({action:'session'}, 30000).then(function(res){
+    if (res && res.ok === false) {
+      // 서버가 '인증 아님'이라고 밝힌 경우에만 세션을 지운다.
+      if (res.code === 'auth') { clearSession(); showLogin(res.error || '로그인이 필요합니다. 다시 로그인해 주세요.'); }
+      return;
+    }
+    if (res && res.ok) {
+      AUTH.name = res.name || AUTH.name;
+      AUTH.role = res.role || AUTH.role;
+      try { localStorage.setItem(LS_SESSION, JSON.stringify({token: AUTH.token, name: AUTH.name, role: AUTH.role})); } catch(e){}
+      renderWho();
+    }
+  }).catch(function(){});
+}
+
+function bindApp(){
   // 지점 목록
   var dl = document.createElement('datalist'); dl.id = 'branches';
   document.body.appendChild(dl);
