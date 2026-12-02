@@ -3,8 +3,9 @@
    -----------------------------------------------------------------------------
    · 카드사에서 내려받은 엑셀: 시트 이름 = 카드 뒷 4자리, 열 = 이용일시 / 이용금액 / 가맹점명 / 취소여부 / 사용내역
    · 영수증 장부(receipts): date(YYYY-MM-DD) · branch(지점명) · store(거래처, 앞 4자리가 카드번호) ·
-     item(명칭) · spec(규격) · total(합계금액)
-   · 맞춘 결과로 카드 엑셀의 Q열('사용내역')에 '지점명, 명칭'을 채운다. 예) 김해점, 수산후드배관
+     item(명칭) · spec(규격) · total(합계금액) · note(비고)
+   · 맞춘 결과로 카드 엑셀의 Q열('사용내역')에 '지점명, 비고'를 채운다. 예) 김해점, 수산후드배관
+     (비고가 비어 있으면 지점명만. 명칭(item)은 Q열에 쓰지 않는다 — 2026-12-03 지시)
 
    브라우저에서는 window.CardFill, node 에서는 require('card-fill-core.js') 로 쓴다.
    엑셀 읽기·쓰기는 exceljs 워크북 객체를 받아서만 다룬다(이 파일은 exceljs 를 직접 부르지 않는다).
@@ -19,7 +20,7 @@
   var FALLBACK_COLS = { card: 1, date: 4, merchant: 8, amount: 7, cancel: 16, q: 17 };
   var MAX_SUBSET_ROWS = 12;      // 같은 지점 안 '몇 줄 조합' 탐색에 쓰는 최대 줄 수
   var MAX_SUBSET_SIZE = 4;       // 조합 최대 줄 수(합계가 맞는 2~4줄 조합까지)
-  var MAX_ITEMS_IN_Q = 4;        // Q열에 넣는 명칭 최대 개수(넘으면 '외')
+  var MAX_NOTES_IN_Q = 4;        // Q열에 넣는 비고 최대 개수(넘으면 '외 N')
 
   /* ------------------------------------------------------------------ 기본값 */
   function pad2(v) { v = String(v); return v.length >= 2 ? v.slice(-2) : ('0' + v); }
@@ -121,7 +122,7 @@
   }
 
   /* ------------------------------------------------------- 장부 → (날짜+카드) 묶음 */
-  /* rows: [{date, branch, store, item, spec, total}] — 서버 list 순서(날짜, id)를 그대로 지킨다 */
+  /* rows: [{date, branch, store, item, spec, total, note}] — 서버 list 순서(날짜, id)를 그대로 지킨다 */
   function buildLedgerGroups(rows) {
     var groups = {};
     (rows || []).forEach(function (r) {
@@ -140,6 +141,7 @@
         store: String(r.store == null ? '' : r.store).trim(),
         item: String(r.item == null ? '' : r.item).trim(),
         spec: String(r.spec == null ? '' : r.spec).trim(),
+        note: String(r.note == null ? '' : r.note).trim(),
         total: total
       });
     });
@@ -303,33 +305,19 @@
   }
 
   /* ------------------------------------------------------------- Q열 글자 */
-  /* '지점명, 명칭' — 여러 줄이 묶이면 지점·명칭을 중복 없이 ', '로 잇는다 */
+  /* '지점명, 비고' — 한 카드 건에 여러 장부 줄이 묶이면 비고를 중복 없이 ', '로 잇고,
+     비고가 모두 비어 있으면 지점명만 넣는다(끝 쉼표 없음). */
   function qTextFor(rows, idxs) {
     if (!idxs || !idxs.length) return '';
-    var branches = [], items = [], specs = [], i, r;
+    var branch = '', notes = [], i, r;
     for (i = 0; i < idxs.length; i++) {
       r = rows[idxs[i]];
-      if (r.branch && branches.indexOf(r.branch) < 0) branches.push(r.branch);
+      if (!branch && r.branch) branch = r.branch;
+      if (r.note && notes.indexOf(r.note) < 0) notes.push(r.note);
     }
-    for (i = 0; i < idxs.length; i++) {
-      r = rows[idxs[i]];
-      if (r.item && items.indexOf(r.item) < 0) items.push(r.item);
-    }
-    if (!items.length) {
-      for (i = 0; i < idxs.length; i++) {
-        r = rows[idxs[i]];
-        if (r.spec && specs.indexOf(r.spec) < 0) specs.push(r.spec);
-      }
-    }
-    if (!items.length && !specs.length) {
-      var st = String(rows[idxs[0]].store || '').replace(/^\s*\d{4}\s*[-_:/]?\s*/, '').trim();
-      if (st) items.push(st);
-    }
-    var names = items.slice();
-    if (names.length > MAX_ITEMS_IN_Q) names = names.slice(0, MAX_ITEMS_IN_Q).concat(['외 ' + (items.length - MAX_ITEMS_IN_Q)]);
-    if (!names.length) names = specs.slice(0, MAX_ITEMS_IN_Q);
-    var parts = branches.slice(0, 1).concat(names);
-    return parts.filter(function (p) { return !!p; }).join(', ');
+    var names = notes.slice();
+    if (names.length > MAX_NOTES_IN_Q) names = names.slice(0, MAX_NOTES_IN_Q).concat(['외 ' + (notes.length - MAX_NOTES_IN_Q)]);
+    return [branch].concat(names).filter(function (p) { return !!p; }).join(', ');
   }
 
   /* ------------------------------------------------------ 카드 엑셀 한 시트 읽기 */
