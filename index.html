@@ -745,6 +745,9 @@ function api(payload, timeoutMs){
   if (payload) { for (var k in payload) body[k] = payload[k]; }
   var action = String(body.action || '').toLowerCase();
   if (AUTH.token && action !== 'login' && !body.token) body.token = AUTH.token;
+  // 🔐 2026-12-02 — 부른 시점의 토큰을 기억해 둔다. 응답이 왔을 때 이 토큰이 아직 지금 토큰과
+  //   같을 때만 '세션이 끊겼다'로 본다(로그아웃·재로그인 뒤 늦게 온 옛 응답은 버린다).
+  var sentToken = body.token || '';
   var ctrl = ('AbortController' in window) ? new AbortController() : null;
   var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, timeoutMs || 120000);
   return fetch(API, {
@@ -758,8 +761,10 @@ function api(payload, timeoutMs){
     var data;
     try { data = JSON.parse(txt); }
     catch (e) { throw new Error('서버 응답을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
-    // 세션이 끊겼다는 답(auth)일 때만 로그인 창으로 돌린다 — 통신 오류로는 건드리지 않는다.
-    if (data && data.ok === false && data.code === 'auth' && action !== 'login' && action !== 'session') {
+    // 세션이 끊겼다는 답(auth)일 때만 로그인 창으로 돌린다 — 통신 오류로는 건드리지 않고,
+    //   부른 시점의 토큰이 지금도 그대로일 때만 믿는다(옛 세션 응답이 새 로그인을 끊지 않게).
+    if (data && data.ok === false && data.code === 'auth' && action !== 'login' && action !== 'session'
+        && action !== 'logout' && sentToken && sentToken === AUTH.token) {
       onSessionExpired(data.error);
     }
     return data;
@@ -2026,7 +2031,9 @@ function init(){
 
   // 저장된 세션으로 먼저 연다(첫 화면이 바로 뜨게). 서버 확인은 뒤에서 한다.
   startApp();
+  var initTok = AUTH.token;      // 🔐 2026-12-02 — 확인을 부른 시점의 토큰(그 사이 로그아웃·재로그인하면 결과는 버린다)
   api({action:'session'}, 30000).then(function(res){
+    if (initTok !== AUTH.token) return;
     if (res && res.ok === false) {
       // 서버가 '인증 아님'이라고 밝힌 경우에만 세션을 지운다.
       if (res.code === 'auth') { clearSession(); showLogin(res.error || '로그인이 필요합니다. 다시 로그인해 주세요.'); }
