@@ -1,0 +1,4 @@
+# 시험용 실제 자료(장부 전체·카드사 엑셀)는 공개 저장소에 올리지 않는다
+test/card/ledger.json
+test/card/summary.json
+test/card/*.xlsx
