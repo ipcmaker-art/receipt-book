@@ -122,6 +122,10 @@
   .del:hover{color:var(--danger);background:#fdeeec}
   .nowrap{white-space:nowrap}
   .tm-tag{display:block;font-size:11.5px;color:#5b6b80;font-variant-numeric:tabular-nums;margin-top:1px}
+  /* 📊 내역 조회 — 같은 날짜 행끼리 같은 색, 날짜가 바뀌면 연한 파랑 배경이 번갈아 들어간다 */
+  #listTable tbody tr.day-b td{background:#eef4fc}
+  #listTable tbody tr.day-b:hover td{background:#e3edfa}
+  #listTable tbody tr.day-a:hover td{background:#f6faff}
 
   /* ---------- summary ---------- */
   .summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
@@ -1045,9 +1049,10 @@ function loadList(keepFilters, resetPage){
 }
 
 /* 3,000건대에서도 빠르게 열리도록 200건씩 나눠 그린다 */
-function rowTr(r, i){
+function rowTr(r, i, band){
   var tr = document.createElement('tr');
   tr.dataset.idx = i;
+  if (band) tr.className = band;   // 날짜 묶음 배경(day-a·day-b)
 
   var tdD = el('td', 'nowrap');
   tdD.textContent = r.date || '';
@@ -1091,7 +1096,14 @@ function renderList(){
   rows.forEach(function(r){ if (typeof r.total === 'number') sum += r.total; });
   var shown = Math.min(rows.length, S.shown || S.pageSize);
   var frag = document.createDocumentFragment();
-  for (var i = 0; i < shown; i++) frag.appendChild(rowTr(rows[i], i));
+  /* 날짜별 배경 — 같은 날짜(date)는 같은 묶음, 날짜가 바뀔 때마다 day-a/day-b 를 번갈아 준다.
+     서버가 날짜 오름차순으로 주므로 같은 날짜는 이웃해 있고, 화면에서 걸러도 순서는 그대로다. */
+  var bandOf = {}, bandNo = 0;
+  for (var i = 0; i < shown; i++) {
+    var dayKey = rows[i].date || '';
+    if (!(dayKey in bandOf)) { bandOf[dayKey] = bandNo++; }
+    frag.appendChild(rowTr(rows[i], i, (bandOf[dayKey] % 2) ? 'day-b' : 'day-a'));
+  }
   tb.appendChild(frag);
 
   $('sumCount').textContent = rows.length + ' 건';
