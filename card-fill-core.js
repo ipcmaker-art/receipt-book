@@ -4,8 +4,10 @@
    · 카드사에서 내려받은 엑셀: 시트 이름 = 카드 뒷 4자리, 열 = 이용일시 / 이용금액 / 가맹점명 / 취소여부 / 사용내역
    · 영수증 장부(receipts): date(YYYY-MM-DD) · branch(지점명) · store(거래처, 앞 4자리가 카드번호) ·
      item(명칭) · spec(규격) · total(합계금액) · note(비고)
-   · 맞춘 결과로 카드 엑셀의 Q열('사용내역')에 '지점명, 비고'를 채운다. 예) 김해점, 수산후드배관
-     (비고가 비어 있으면 지점명만. 명칭(item)은 Q열에 쓰지 않는다 — 2026-12-03 지시)
+   · 맞춘 결과로 카드 엑셀의 Q열('사용내역')에 '지점명(비고)'를 채운다. 예) 김해점(수산후드배관)
+     · 한 카드 건이 두 지점에 걸치면 지점을 모두 넣는다. 예) 상인점(형광등), 월배점(배관)
+     · 같은 지점의 비고가 비어 있으면 지점명만. 명칭(item)은 Q열에 쓰지 않는다 — 2026-12-03 지시,
+       '지점명(비고)' 괄호 표기·한 카드 두 지점은 2026-12-04 지시
 
    브라우저에서는 window.CardFill, node 에서는 require('card-fill-core.js') 로 쓴다.
    엑셀 읽기·쓰기는 exceljs 워크북 객체를 받아서만 다룬다(이 파일은 exceljs 를 직접 부르지 않는다).
@@ -305,19 +307,35 @@
   }
 
   /* ------------------------------------------------------------- Q열 글자 */
-  /* '지점명, 비고' — 한 카드 건에 여러 장부 줄이 묶이면 비고를 중복 없이 ', '로 잇고,
-     비고가 모두 비어 있으면 지점명만 넣는다(끝 쉼표 없음). */
+  /* '지점명(비고)' — 비고가 비면 '지점명'만.
+     · 한 카드 건에 장부 줄이 여럿 묶이면 그 줄들의 지점을 모두 모아(처음 나온 순서)
+       지점별로 '지점명(비고1, 비고2)' 를 만들고 ', ' 로 잇는다. 예) 상인점(형광등), 월배점(배관)
+     · 같은 지점의 비고는 trim 후 중복 없이 모으고, 같은 날 같은 지점인데 비고가 빈 줄은
+       무시한다(그 지점 줄이 모두 비면 비고 없이 지점명만).
+     · 지점 한 곳의 비고가 MAX_NOTES_IN_Q 를 넘으면 앞 4개 + '외 N'. (2026-12-04 지시) */
   function qTextFor(rows, idxs) {
     if (!idxs || !idxs.length) return '';
-    var branch = '', notes = [], i, r;
+    var order = [], byBranch = {}, i, r, b, note;
     for (i = 0; i < idxs.length; i++) {
       r = rows[idxs[i]];
-      if (!branch && r.branch) branch = r.branch;
-      if (r.note && notes.indexOf(r.note) < 0) notes.push(r.note);
+      if (!r) continue;
+      b = String(r.branch == null ? '' : r.branch).trim();
+      if (!Object.prototype.hasOwnProperty.call(byBranch, b)) {
+        byBranch[b] = { branch: b, notes: [] };
+        order.push(b);
+      }
+      note = String(r.note == null ? '' : r.note).trim();
+      if (note && byBranch[b].notes.indexOf(note) < 0) byBranch[b].notes.push(note);
     }
-    var names = notes.slice();
-    if (names.length > MAX_NOTES_IN_Q) names = names.slice(0, MAX_NOTES_IN_Q).concat(['외 ' + (notes.length - MAX_NOTES_IN_Q)]);
-    return [branch].concat(names).filter(function (p) { return !!p; }).join(', ');
+    var parts = [];
+    order.forEach(function (k) {
+      var g = byBranch[k];
+      var notes = g.notes.slice();
+      if (notes.length > MAX_NOTES_IN_Q) notes = notes.slice(0, MAX_NOTES_IN_Q).concat(['외 ' + (notes.length - MAX_NOTES_IN_Q)]);
+      if (!g.branch) { if (notes.length) parts.push(notes.join(', ')); return; }
+      parts.push(notes.length ? g.branch + '(' + notes.join(', ') + ')' : g.branch);
+    });
+    return parts.join(', ');
   }
 
   /* ------------------------------------------------------ 카드 엑셀 한 시트 읽기 */

@@ -699,8 +699,8 @@
       <button type="button" class="modal-close" id="cardClose" aria-label="닫기">✕</button>
     </div>
     <div class="cf-guide">
-      카드사에서 내려받은 <b>엑셀(.xlsx)</b>을 고르면, 장부에 등록된 내역과 <b>날짜 · 카드 뒷4자리 · 금액</b>을 맞춰 <b>Q열 ‘사용내역’</b>에 <b>지점명, 비고</b>를 채워 드립니다. 비고가 비어 있으면 <b>지점명만</b> 들어갑니다.
-      <span style="display:block;margin-top:4px">예) <span class="ex">김해점, 수산후드배관</span> · 봉무점</span>
+      카드사에서 내려받은 <b>엑셀(.xlsx)</b>을 고르면, 장부에 등록된 내역과 <b>날짜 · 카드 뒷4자리 · 금액</b>을 맞춰 <b>Q열 ‘사용내역’</b>에 <b>지점명(비고)</b>를 채워 드립니다. 비고가 비어 있으면 <b>지점명만</b>, 한 건이 두 지점에 걸치면 <b>두 지점을 모두</b> 넣습니다.
+      <span style="display:block;margin-top:4px">예) <span class="ex">김해점(수산후드배관)</span> · <span class="ex">봉무점</span> · <span class="ex">상인점(형광등), 월배점(배관)</span></span>
       <span style="display:block;margin-top:4px;color:#6b7484">원본 서식·열 너비·색·R열과 나머지 글자는 그대로 두고 <b>Q열 글자만</b> 바꿔 <b>‘원본이름_채움.xlsx’</b>로 내려받습니다.</span>
       <span style="display:block;margin-top:4px;color:#6b7484"><b>📥 채운 엑셀 내려받기</b>를 누르면 <b>저장할 폴더와 파일 이름</b>을 직접 고를 수 있습니다. (그 창을 지원하지 않는 브라우저는 내려받기 폴더에 저장됩니다)</span>
     </div>
@@ -728,7 +728,7 @@
 <script src="card-fill-core.js"></script>
 <script>
 /* =========================================================================
-   영수증 장부 — 화면 (v8 · v12 카드사용내역 Q열=지점명,비고 · 저장 폴더 고르기)
+   영수증 장부 — 화면 (v8 · v14 카드사용내역 Q열=지점명(비고)·여러 지점 · 저장 폴더 고르기)
    · 🔐 첫 화면은 비밀번호 로그인입니다 — 직원 시트에 등록된 비밀번호만 들어옵니다.
    · 사진은 올려 두기만 하고, [🔍 인식 시작]을 눌러야 읽습니다
    · 거래시간(영수증시간)을 함께 읽어 같은 날짜·시간·상호 영수증의 이중등록을 막습니다
@@ -1846,7 +1846,7 @@ function exportExcel(){
 
 /* ------------------------------------------- 💳 카드사용내역 Q열 자동 채우기 */
 /* 카드사 엑셀(시트 이름 = 카드 뒷4자리)을 읽어 장부와 (날짜·카드·금액)을 맞추고,
-   Q열 ‘사용내역’에 ‘지점명, 비고’(비고가 비면 지점명만)를 채워 ‘원본이름_채움.xlsx’로 내려받는다.
+   Q열 ‘사용내역’에 ‘지점명(비고)’(비고가 비면 지점명만, 여러 지점이면 모두)를 채워 ‘원본이름_채움.xlsx’로 내려받는다.
    매칭 로직은 card-fill-core.js(CardFill)에 있다 — 화면은 파일·진행·요약만 맡는다. */
 var CARD = { file: null, busy: false, blob: null, name: '', res: null };
 var cardLibPromise = null;
@@ -1946,7 +1946,7 @@ function renderCardSummary(res, fileName){
   } else {
     html += 'Q열 ' + comma(t.filled + t.overwritten) + '칸을 채웠습니다. 원본 서식·다른 열은 그대로입니다.';
   }
-  html += '<br>Q열에는 <b>지점명, 비고</b>가 들어가고, 비고가 비어 있는 줄은 <b>지점명만</b> 들어갑니다.';
+  html += '<br>Q열에는 <b>지점명(비고)</b>가 들어가고, 비고가 비어 있는 줄은 <b>지점명만</b> 들어갑니다. 한 건이 두 지점에 걸치면 <b>두 지점을 모두</b> 넣습니다.';
   if (t.skippedCancel) html += ' 취소 ' + comma(t.skippedCancel) + '건은 건너뛰었습니다.';
   if (t.skippedTotal) html += ' 소계(합계) 줄 ' + comma(t.skippedTotal) + '줄도 건너뛰었습니다.';
   html += '</div>';
