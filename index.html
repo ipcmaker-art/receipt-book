@@ -699,7 +699,7 @@
       <button type="button" class="modal-close" id="cardClose" aria-label="닫기">✕</button>
     </div>
     <div class="cf-guide">
-      카드사에서 내려받은 <b>엑셀(.xlsx)</b>을 고르면, 장부에 등록된 내역과 <b>날짜 · 카드 뒷4자리 · 금액</b>을 맞춰 <b>Q열 ‘사용내역’</b>에 <b>지점명(비고)</b>를 채워 드립니다. 비고가 비어 있으면 <b>지점명만</b>, 한 건이 두 지점에 걸치면 <b>두 지점을 모두</b> 넣습니다.
+      카드사에서 내려받은 <b>엑셀(.xlsx)</b>을 고르면, 장부에 등록된 내역과 <b>날짜 · 카드 뒷4자리 · 금액</b>을 맞춰 <b>Q열 ‘사용내역’</b>에 <b>지점명(비고)</b> 형식으로 채워 드립니다. 비고가 비어 있으면 <b>지점명만</b>, 한 건이 두 지점에 걸치면 <b>두 지점을 모두</b> 넣습니다.
       <span style="display:block;margin-top:4px">예) <span class="ex">김해점(수산후드배관)</span> · <span class="ex">봉무점</span> · <span class="ex">상인점(형광등), 월배점(배관)</span></span>
       <span style="display:block;margin-top:4px;color:#6b7484">원본 서식·열 너비·색·R열과 나머지 글자는 그대로 두고 <b>Q열 글자만</b> 바꿔 <b>‘원본이름_채움.xlsx’</b>로 내려받습니다.</span>
       <span style="display:block;margin-top:4px;color:#6b7484"><b>📥 채운 엑셀 내려받기</b>를 누르면 <b>저장할 폴더와 파일 이름</b>을 직접 고를 수 있습니다. (그 창을 지원하지 않는 브라우저는 내려받기 폴더에 저장됩니다)</span>
@@ -1946,7 +1946,7 @@ function renderCardSummary(res, fileName){
   } else {
     html += 'Q열 ' + comma(t.filled + t.overwritten) + '칸을 채웠습니다. 원본 서식·다른 열은 그대로입니다.';
   }
-  html += '<br>Q열에는 <b>지점명(비고)</b>가 들어가고, 비고가 비어 있는 줄은 <b>지점명만</b> 들어갑니다. 한 건이 두 지점에 걸치면 <b>두 지점을 모두</b> 넣습니다.';
+  html += '<br>Q열에는 <b>지점명(비고)</b> 형식이 들어가고, 비고가 비어 있는 줄은 <b>지점명만</b> 들어갑니다. 한 건이 두 지점에 걸치면 <b>두 지점을 모두</b> 넣습니다.';
   if (t.skippedCancel) html += ' 취소 ' + comma(t.skippedCancel) + '건은 건너뛰었습니다.';
   if (t.skippedTotal) html += ' 소계(합계) 줄 ' + comma(t.skippedTotal) + '줄도 건너뛰었습니다.';
   html += '</div>';
